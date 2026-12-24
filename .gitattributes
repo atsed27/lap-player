@@ -1,0 +1,3 @@
+# Count Rust as the main language
+* linguist-detectable=false
+*.rs linguist-detectable=true
