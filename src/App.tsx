@@ -3,12 +3,7 @@ import { AppMenubar } from "@/components/player/app-menubar";
 import { PlaylistPanel } from "@/components/player/playlist-panel";
 import { Stage } from "@/components/player/stage";
 import { StatusBar } from "@/components/player/status-bar";
-import { Transport } from "@/compon process: Child {
-       stdin: None,
-       stdout: None,
-       stderr: None,
-       ...
-   }ents/player/transport";
+import { Transport } from "@/components/player/transport";
 import { openVideo, startPlayer, type EngineStatus } from "@/lib/player";
 import { useTheme } from "@/lib/theme";
 
