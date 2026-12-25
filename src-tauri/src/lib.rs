@@ -1,6 +1,6 @@
 pub mod commands;
 pub mod player;
-pub use commands::start_player;
+pub use commands::{open_video, start_player};
 use std::sync::Mutex;
 
 pub struct AppState {
@@ -13,7 +13,7 @@ pub fn run() {
         .manage(AppState {
             player: Mutex::new(None),
         })
-        .invoke_handler(tauri::generate_handler![start_player])
+        .invoke_handler(tauri::generate_handler![start_player, open_video])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
