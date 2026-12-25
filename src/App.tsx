@@ -1,33 +1,87 @@
-import { useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { AppMenubar } from "@/components/player/app-menubar";
+import { PlaylistPanel } from "@/components/player/playlist-panel";
+import { Stage } from "@/components/player/stage";
+import { StatusBar } from "@/components/player/status-bar";
+import { Transport } from "@/compon process: Child {
+       stdin: None,
+       stdout: None,
+       stderr: None,
+       ...
+   }ents/player/transport";
+import { openVideo, startPlayer, type EngineStatus } from "@/lib/player";
+import { useTheme } from "@/lib/theme";
+
+// Temporary: replace with a file picker.
+const VIDEO_PATH = "/home/danilap/Documents/video_2026-12-03_06-28-18.mp4";
 
 function App() {
-  const [status, setStatus] = useState("Player is stopped");
+  const [engine, setEngine] = useState<EngineStatus>({ state: "starting" });
+  const [playlistOpen, setPlaylistOpen] = useState(true);
+  const [statusBarOpen, setStatusBarOpen] = useState(true);
+  const { theme, setTheme, isDark } = useTheme();
 
-  async function startPlayer() {
+  // Launch mpv with the app so the first video opens quickly.
+  useEffect(() => {
+    // Only leave "starting": the user may already have opened a video.
+    const finishStarting = (next: EngineStatus) =>
+      setEngine((current) => (current.state === "starting" ? next : current));
+
+    startPlayer().then(
+      () => finishStarting({ state: "ready" }),
+      (error) => {
+        console.error("Failed to start mpv:", error);
+        finishStarting({ state: "error", message: `Couldn't start mpv: ${error}` });
+      },
+    );
+  }, []);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.ctrlKey && !event.repeat && event.key.toLowerCase() === "l") {
+        event.preventDefault();
+        setPlaylistOpen((open) => !open);
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  async function handleOpen(path: string) {
+    setEngine({ state: "opening" });
     try {
-      setStatus("Starting player...");
-      await invoke("start_player");
-      setStatus("Player started successfully");
+      await openVideo(path);
+      setEngine({ state: "opened", path });
     } catch (error) {
-      console.error("Failed to start MPV:", error);
-      setStatus(`Failed to start player: ${error}`);
+      console.error("Failed to open video:", error);
+      setEngine({ state: "error", message: `Couldn't open the video: ${error}` });
     }
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-6 text-center">
-      <h1 className="text-4xl font-bold tracking-tight">LapPlayer</h1>
+    <div className="flex h-screen flex-col overflow-hidden select-none">
+      <AppMenubar
+        playlistOpen={playlistOpen}
+        onPlaylistOpenChange={setPlaylistOpen}
+        statusBarOpen={statusBarOpen}
+        onStatusBarOpenChange={setStatusBarOpen}
+        theme={theme}
+        isDark={isDark}
+        onThemeChange={setTheme}
+      />
 
-      <Button size="lg" onClick={startPlayer}>
-        Start Player
-      </Button>
+      <main className="relative flex min-h-0 flex-1">
+        <Stage engine={engine} onOpen={() => handleOpen(VIDEO_PATH)} />
+        {playlistOpen && <PlaylistPanel onClose={() => setPlaylistOpen(false)} />}
+      </main>
 
-      <p role="status" className="text-sm text-muted-foreground">
-        {status}
-      </p>
-    </main>
+      <Transport
+        playlistOpen={playlistOpen}
+        onPlaylistToggle={() => setPlaylistOpen((open) => !open)}
+      />
+      {statusBarOpen && <StatusBar engine={engine} />}
+    </div>
   );
 }
 
