@@ -161,9 +161,21 @@ pub fn seek_forward(state: State<'_, AppState>) -> Result<(), String> {
 pub fn seek_backward(state: State<'_, AppState>) -> Result<(), String> {
     let mut my_sate = state.player.lock().map_err(|err| err.to_string())?;
     let mpv = my_sate.as_mut().ok_or("Player is not Running")?;
-    if mpv.is_running().map_err(|err| err.to_string())? {
+    if !mpv.is_running().map_err(|err| err.to_string())? {
         return Err("MPV Proces is not running".to_string());
     }
 
     mpv.seek_backward().map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+pub fn seek_to(state: State<'_, AppState>, seconds: f64) -> Result<(), String> {
+    let mut player = state.player.lock().map_err(|err| err.to_string())?;
+    let mpv = player.as_mut().ok_or("Player is not running")?;
+
+    if !mpv.is_running().map_err(|err| err.to_string())? {
+        return Err("MPV process is not running".to_string());
+    }
+
+    mpv.seek_to(seconds.max(0.0)).map_err(|err| err.to_string())
 }

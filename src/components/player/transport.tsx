@@ -5,6 +5,8 @@ import {
   PauseIcon,
   PlayIcon,
   RepeatIcon,
+  RotateCcwIcon,
+  RotateCwIcon,
   ShuffleIcon,
   SkipBackIcon,
   SkipForwardIcon,
@@ -14,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { playbackLabel } from "@/lib/player";
+import { formatTime, playbackLabel } from "@/lib/player";
 import { cn } from "@/lib/utils";
 
 const MAX_VOLUME = 130;
@@ -42,6 +44,12 @@ function Control({ label, className, ...props }: ControlProps) {
 }
 
 type TransportProps = {
+  currentTime: number | null;
+  duration: number | null;
+  onSeekSlide: (seconds: number) => void;
+  onSeekSlideEnd: (seconds: number) => void;
+  onSeekForward: () => void;
+  onSeekBackward: () => void;
   volume: number | null;
   canChangeVolume: boolean;
   onVolumeSlide: (volume: number) => void;
@@ -56,6 +64,12 @@ type TransportProps = {
 };
 
 export function Transport({
+  currentTime,
+  duration,
+  onSeekSlide,
+  onSeekSlideEnd,
+  onSeekForward,
+  onSeekBackward,
   volume,
   canChangeVolume,
   onVolumeSlide,
@@ -68,12 +82,22 @@ export function Transport({
   playlistOpen,
   onPlaylistToggle,
 }: TransportProps) {
+  const showHours = (duration ?? 0) >= 3600;
+
   return (
     <footer aria-label="Playback controls" className="shrink-0 border-t px-3 pt-2 pb-2.5">
       <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
-        <span aria-label="Elapsed time">--:--</span>
-        <Slider aria-label="Seek" value={[0]} disabled className="flex-1" />
-        <span aria-label="Duration">--:--</span>
+        <span aria-label="Elapsed time">{formatTime(currentTime, showHours)}</span>
+        <Slider
+          aria-label="Seek"
+          value={[Math.min(currentTime ?? 0, duration ?? 0)]}
+          max={duration || 1}
+          disabled={duration === null}
+          onValueChange={(value) => onSeekSlide([value].flat()[0])}
+          onValueCommitted={(value) => onSeekSlideEnd([value].flat()[0])}
+          className="flex-1 *:cursor-pointer *:py-2"
+        />
+        <span aria-label="Duration">{formatTime(duration, showHours)}</span>
       </div>
 
       <div className="mt-1.5 flex items-center gap-3">
@@ -96,8 +120,22 @@ export function Transport({
           <Control label="Previous" disabled>
             <SkipBackIcon />
           </Control>
+          <Control
+            label="Back 10 s (←)"
+            disabled={duration === null}
+            onClick={onSeekBackward}
+          >
+            <RotateCcwIcon />
+          </Control>
           <Control label="Stop" disabled={!canStop} onClick={onStop}>
             <SquareIcon />
+          </Control>
+          <Control
+            label="Forward 10 s (→)"
+            disabled={duration === null}
+            onClick={onSeekForward}
+          >
+            <RotateCwIcon />
           </Control>
           <Control label="Next" disabled>
             <SkipForwardIcon />

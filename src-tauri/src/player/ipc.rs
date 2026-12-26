@@ -2,8 +2,6 @@ use serde_json::json;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 
-use crate::commands;
-
 use super::process::MpvPlayer;
 
 impl MpvPlayer {
@@ -187,6 +185,18 @@ impl MpvPlayer {
         });
 
         writeln!(stream, "{}", command)?;
+
+        Ok(())
+    }
+
+    pub fn seek_to(&self, seconds: f64) -> std::io::Result<()> {
+        let mut conenction = self.connect()?;
+        let command = json!({
+            "command": ["seek", seconds, "absolute"]
+        });
+        writeln!(conenction, "{}", command)?;
+        let mut reply = String::new();
+        BufReader::new(conenction).read_line(&mut reply)?;
 
         Ok(())
     }

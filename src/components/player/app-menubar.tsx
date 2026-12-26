@@ -49,11 +49,16 @@ const MENUS: { label: string; groups: string[][] }[] = [
 
 const SHORTCUTS: Record<string, string | undefined> = {
   "Play / Pause": "Space",
+  "Jump Back 10 s": "←",
+  "Jump Forward 10 s": "→",
   "Increase Volume": "↑",
   "Decrease Volume": "↓",
 };
 
 type AppMenubarProps = {
+  canSeek: boolean;
+  onSeekForward: () => void;
+  onSeekBackward: () => void;
   canChangeVolume: boolean;
   onVolumeUp: () => void;
   onVolumeDown: () => void;
@@ -74,6 +79,8 @@ type AppMenubarProps = {
 export function AppMenubar(props: AppMenubarProps) {
   const connected: Record<string, { enabled: boolean; run: () => void } | undefined> = {
     "Play / Pause": { enabled: props.canTogglePlayback, run: props.onTogglePlayback },
+    "Jump Back 10 s": { enabled: props.canSeek, run: props.onSeekBackward },
+    "Jump Forward 10 s": { enabled: props.canSeek, run: props.onSeekForward },
     "Increase Volume": { enabled: props.canChangeVolume, run: props.onVolumeUp },
     "Decrease Volume": { enabled: props.canChangeVolume, run: props.onVolumeDown },
     Stop: { enabled: props.canStop, run: props.onStop },

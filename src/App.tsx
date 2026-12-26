@@ -7,11 +7,17 @@ import { Transport } from "@/components/player/transport";
 import {
   changeVolume,
   decreaseVolume,
+  getCurrentTime,
+  getDuration,
   getPauseState,
   getVolume,
   increaseVolume,
   isPlayerClosed,
   openVideo,
+  seekBackward,
+  seekForward,
+  seekTo,
+  SEEK_STEP_SECONDS,
   startPlayer,
   stopVideo,
   togglePlayback,
@@ -30,6 +36,9 @@ function App() {
   const [videoPath, setVideoPath] = useState(FIRST_VIDEO_PATH);
   const [paused, setPaused] = useState<boolean | null>(null);
   const [volume, setVolume] = useState<number | null>(null);
+  const [currentTime, setCurrentTime] = useState<number | null>(null);
+  const [duration, setDuration] = useState<number | null>(null);
+  const timeDragging = useRef(false);
   const volumeDragging = useRef(false);
   const [playlistOpen, setPlaylistOpen] = useState(true);
   const [statusBarOpen, setStatusBarOpen] = useState(true);
@@ -79,7 +88,15 @@ function App() {
           return;
         }
       }
-      const nextVolume = await getVolume().catch(() => null);
+      const [nextVolume, nextTime, nextDuration] = await Promise.all([
+        getVolume().catch(() => null),
+        getCurrentTime().catch(() => null),
+        getDuration().catch(() => null),
+      ]);
+      if (active) {
+        if (!timeDragging.current) setCurrentTime(nextTime);
+        setDuration(nextDuration);
+      }
       if (active && nextVolume !== null && !volumeDragging.current) setVolume(nextVolume);
       if (active) timer = window.setTimeout(poll, PLAYER_POLL_MS);
     }
@@ -88,6 +105,8 @@ function App() {
     return () => {
       active = false;
       window.clearTimeout(timer);
+      setCurrentTime(null);
+      setDuration(null);
     };
   }, [canTogglePlayback]);
 
@@ -134,6 +153,32 @@ function App() {
     });
   }
 
+  async function handleSeek(seek: () => Promise<void>, offset: number) {
+    try {
+      await seek();
+      setCurrentTime((current) =>
+        current === null ? null : Math.min(Math.max(current + offset, 0), duration ?? Infinity),
+      );
+    } catch (error) {
+      console.error("Failed to seek:", error);
+    }
+  }
+
+  function handleSeekSlide(next: number) {
+    timeDragging.current = true;
+    setCurrentTime(next);
+  }
+
+  function handleSeekSlideEnd(next: number) {
+    seekTo(next)
+      .catch((error) => console.error("Failed to seek:", error))
+      .finally(() => {
+        timeDragging.current = false;
+      });
+  }
+
+  const handleSeekForward = () => handleSeek(seekForward, SEEK_STEP_SECONDS);
+  const handleSeekBackward = () => handleSeek(seekBackward, -SEEK_STEP_SECONDS);
   const handleVolumeUp = () => handleVolumeChange(increaseVolume);
   const handleVolumeDown = () => handleVolumeChange(decreaseVolume);
 
@@ -141,7 +186,7 @@ function App() {
     if (!canTogglePlayback) return;
 
     function onKeyDown(event: KeyboardEvent) {
-      if (![" ", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+      if (![" ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
       if (event.ctrlKey || event.altKey || event.metaKey) return;
 
       const target = event.target as Element;
@@ -151,12 +196,14 @@ function App() {
       event.stopPropagation();
       if (event.key === "ArrowUp") handleVolumeUp();
       else if (event.key === "ArrowDown") handleVolumeDown();
+      else if (event.key === "ArrowRight") handleSeekForward();
+      else if (event.key === "ArrowLeft") handleSeekBackward();
       else if (!event.repeat) handleTogglePlayback();
     }
 
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [canTogglePlayback]);
+  }, [canTogglePlayback, duration]);
 
   async function handleStop() {
     try {
@@ -174,6 +221,9 @@ function App() {
   return (
     <div className="flex h-screen flex-col overflow-hidden select-none">
       <AppMenubar
+        canSeek={duration !== null}
+        onSeekForward={handleSeekForward}
+        onSeekBackward={handleSeekBackward}
         canChangeVolume={engine.state === "opened"}
         onVolumeUp={handleVolumeUp}
         onVolumeDown={handleVolumeDown}
@@ -197,6 +247,12 @@ function App() {
       </main>
 
       <Transport
+        currentTime={currentTime}
+        duration={duration}
+        onSeekSlide={handleSeekSlide}
+        onSeekSlideEnd={handleSeekSlideEnd}
+        onSeekForward={handleSeekForward}
+        onSeekBackward={handleSeekBackward}
         volume={volume}
         canChangeVolume={engine.state === "opened"}
         onVolumeSlide={handleVolumeSlide}

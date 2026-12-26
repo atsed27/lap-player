@@ -10,6 +10,21 @@ export type EngineStatus =
 export const playbackLabel = (paused: boolean | null) =>
   paused === null ? "Play / Pause" : paused ? "Play" : "Pause";
 
+export const SEEK_STEP_SECONDS = 10;
+
+export function formatTime(seconds: number | null, showHours: boolean) {
+  if (seconds === null) return "--:--";
+
+  const total = Math.max(0, Math.floor(seconds));
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const minutes = Math.floor(total / 60);
+  const rest = pad(total % 60);
+
+  return showHours
+    ? `${Math.floor(minutes / 60)}:${pad(minutes % 60)}:${rest}`
+    : `${pad(minutes)}:${rest}`;
+}
+
 const OPEN_ATTEMPTS = 15;
 const RETRY_DELAY_MS = 200;
 
@@ -26,6 +41,16 @@ export const changeVolume = (volume: number) => invoke<void>("set_volume", { vol
 export const increaseVolume = () => invoke<void>("increase_volume");
 
 export const decreaseVolume = () => invoke<void>("decrease_volume");
+
+export const getCurrentTime = () => invoke<number>("get_current_time");
+
+export const getDuration = () => invoke<number>("get_duration");
+
+export const seekTo = (seconds: number) => invoke<void>("seek_to", { seconds });
+
+export const seekForward = () => invoke<void>("seek_forward");
+
+export const seekBackward = () => invoke<void>("seek_backward");
 
 export const stopVideo = () => invoke<void>("stop_video");
 
