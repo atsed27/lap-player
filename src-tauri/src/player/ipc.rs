@@ -56,6 +56,15 @@ impl MpvPlayer {
             .as_bool()
             .ok_or_else(|| std::io::Error::other("Invalid pause state"))
     }
+
+    pub fn stop_video(&self) -> std::io::Result<()> {
+        let mut stream = self.connect()?;
+        let command = json!({
+            "command":["stop"]
+        });
+        writeln!(stream, "{}", command)?;
+        Ok(())
+    }
 }
 
 pub(super) fn send_quit(player: &MpvPlayer) -> std::io::Result<()> {
