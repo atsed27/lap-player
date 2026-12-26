@@ -9,18 +9,21 @@ import {
   isPlayerClosed,
   openVideo,
   startPlayer,
+  stopVideo,
   togglePlayback,
   type EngineStatus,
 } from "@/lib/player";
 import { useTheme } from "@/lib/theme";
 
-const VIDEO_PATH =
+const FIRST_VIDEO_PATH =
   "/home/danilap/Downloads/telegram/Dune.Part.Two.2024.720p.AMZN.WEBRip.x264- @apple_movies101.mkv";
+const SECOND_VIDEO_PATH = "/home/danilap/Downloads/telegram/the sopranos 1.mp4";
 
 const PAUSE_POLL_MS = 500;
 
 function App() {
   const [engine, setEngine] = useState<EngineStatus>({ state: "starting" });
+  const [videoPath, setVideoPath] = useState(FIRST_VIDEO_PATH);
   const [paused, setPaused] = useState<boolean | null>(null);
   const [playlistOpen, setPlaylistOpen] = useState(true);
   const [statusBarOpen, setStatusBarOpen] = useState(true);
@@ -120,9 +123,24 @@ function App() {
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [canTogglePlayback]);
 
+  async function handleStop() {
+    try {
+      await stopVideo();
+      setVideoPath(SECOND_VIDEO_PATH);
+      setPaused(null);
+      setEngine({ state: "ready" });
+    } catch (error) {
+      console.error("Failed to stop video:", error);
+      setPaused(null);
+      setEngine({ state: "error", message: `Couldn't stop the video: ${error}` });
+    }
+  }
+
   return (
     <div className="flex h-screen flex-col overflow-hidden select-none">
       <AppMenubar
+        canStop={engine.state === "opened"}
+        onStop={handleStop}
         paused={paused}
         canTogglePlayback={canTogglePlayback}
         onTogglePlayback={handleTogglePlayback}
@@ -136,11 +154,13 @@ function App() {
       />
 
       <main className="relative flex min-h-0 flex-1">
-        <Stage engine={engine} onOpen={() => handleOpen(VIDEO_PATH)} />
+        <Stage engine={engine} onOpen={() => handleOpen(videoPath)} />
         {playlistOpen && <PlaylistPanel onClose={() => setPlaylistOpen(false)} />}
       </main>
 
       <Transport
+        canStop={engine.state === "opened"}
+        onStop={handleStop}
         paused={paused}
         canTogglePlayback={canTogglePlayback}
         onTogglePlayback={handleTogglePlayback}

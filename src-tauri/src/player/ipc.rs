@@ -12,6 +12,12 @@ impl MpvPlayer {
     pub fn open_video(&self, path: &str) -> std::io::Result<()> {
         let mut stream = self.connect()?;
 
+        let unpause = json!({
+            "command": ["set_property", "pause", false]
+        });
+
+        writeln!(stream, "{}", unpause)?;
+
         let command = json!({
             "command": ["loadfile", path]
         });

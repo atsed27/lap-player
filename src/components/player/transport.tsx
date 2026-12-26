@@ -40,6 +40,8 @@ function Control({ label, className, ...props }: ControlProps) {
 }
 
 type TransportProps = {
+  canStop: boolean;
+  onStop: () => void;
   paused: boolean | null;
   canTogglePlayback: boolean;
   onTogglePlayback: () => void;
@@ -48,6 +50,8 @@ type TransportProps = {
 };
 
 export function Transport({
+  canStop,
+  onStop,
   paused,
   canTogglePlayback,
   onTogglePlayback,
@@ -82,7 +86,7 @@ export function Transport({
           <Control label="Previous" disabled>
             <SkipBackIcon />
           </Control>
-          <Control label="Stop" disabled>
+          <Control label="Stop" disabled={!canStop} onClick={onStop}>
             <SquareIcon />
           </Control>
           <Control label="Next" disabled>

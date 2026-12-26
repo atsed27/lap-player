@@ -48,6 +48,8 @@ const MENUS: { label: string; groups: string[][] }[] = [
 ];
 
 type AppMenubarProps = {
+  canStop: boolean;
+  onStop: () => void;
   paused: boolean | null;
   canTogglePlayback: boolean;
   onTogglePlayback: () => void;
@@ -63,6 +65,7 @@ type AppMenubarProps = {
 export function AppMenubar(props: AppMenubarProps) {
   const connected: Record<string, { enabled: boolean; run: () => void } | undefined> = {
     "Play / Pause": { enabled: props.canTogglePlayback, run: props.onTogglePlayback },
+    Stop: { enabled: props.canStop, run: props.onStop },
   };
   const themeLabel = props.isDark ? "Switch to light mode" : "Switch to dark mode";
 

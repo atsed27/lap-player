@@ -19,6 +19,8 @@ export const togglePlayback = () => invoke<boolean>("toggle_playback");
 
 export const getPauseState = () => invoke<boolean>("get_pause_state");
 
+export const stopVideo = () => invoke<void>("stop_video");
+
 export const isPlayerClosed = (error: unknown) => String(error).includes("not running");
 
 export async function openVideo(path: string) {
