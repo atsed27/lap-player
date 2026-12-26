@@ -1,2 +1,2 @@
 # shadcn/ui components are third-party code, so leave them out of the language stats
-src/components/ui/** linguist-vendored
+src/components/** linguist-vendored
