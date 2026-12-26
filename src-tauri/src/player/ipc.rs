@@ -1,5 +1,5 @@
 use serde_json::json;
-use std::io::Write;
+use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 
 use super::process::MpvPlayer;
@@ -19,6 +19,42 @@ impl MpvPlayer {
         writeln!(stream, "{}", command)?;
 
         Ok(())
+    }
+    pub fn toggle_playback(&self) -> std::io::Result<bool> {
+        let mut stream = self.connect()?;
+
+        let command = json!({
+            "command": ["cycle", "pause"]
+        });
+
+        writeln!(stream, "{}", command)?;
+
+        let mut reply = String::new();
+        std::io::BufReader::new(stream).read_line(&mut reply)?;
+
+        self.get_pause_state()
+    }
+
+    pub fn get_pause_state(&self) -> std::io::Result<bool> {
+        let mut stream = self.connect()?;
+        let command = json!({
+            "command": ["get_property", "pause"]
+        });
+
+        writeln!(stream, "{}", command)?;
+        let mut response = String::new();
+        BufReader::new(stream).read_line(&mut response)?;
+
+        let response: serde_json::Value =
+            serde_json::from_str(&response).map_err(std::io::Error::other)?;
+        println!("re {:?}", response);
+        if response["error"] != "success" {
+            return Err(std::io::Error::other("Failed to get pause state"));
+        }
+
+        response["data"]
+            .as_bool()
+            .ok_or_else(|| std::io::Error::other("Invalid pause state"))
     }
 }
 

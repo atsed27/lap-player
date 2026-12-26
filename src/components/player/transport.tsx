@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import {
   ListVideoIcon,
   MaximizeIcon,
+  PauseIcon,
   PlayIcon,
   RepeatIcon,
   ShuffleIcon,
@@ -13,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { playbackLabel } from "@/lib/player";
 import { cn } from "@/lib/utils";
 
 type ControlProps = ComponentProps<typeof Button> & { label: string };
@@ -39,12 +41,22 @@ function Control({ label, className, ...props }: ControlProps) {
 }
 
 type TransportProps = {
+  // null when unknown
+  paused: boolean | null;
+  canTogglePlayback: boolean;
+  onTogglePlayback: () => void;
   playlistOpen: boolean;
   onPlaylistToggle: () => void;
 };
 
 // Disabled controls are waiting for their backend commands.
-export function Transport({ playlistOpen, onPlaylistToggle }: TransportProps) {
+export function Transport({
+  paused,
+  canTogglePlayback,
+  onTogglePlayback,
+  playlistOpen,
+  onPlaylistToggle,
+}: TransportProps) {
   return (
     <footer aria-label="Playback controls" className="shrink-0 border-t px-3 pt-2 pb-2.5">
       <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
@@ -55,8 +67,20 @@ export function Transport({ playlistOpen, onPlaylistToggle }: TransportProps) {
 
       {/* Same order as VLC: play, skip/stop, view, modes, then volume on the right. */}
       <div className="mt-1.5 flex items-center gap-3">
-        <Control label="Play" variant="outline" className="size-10" disabled>
-          <PlayIcon className="size-5 fill-current" />
+        <Control
+          label={`${playbackLabel(paused)} (Space)`}
+          variant="outline"
+          className="size-10 gap-0"
+          disabled={!canTogglePlayback}
+          onClick={onTogglePlayback}
+        >
+          {/* Both icons when we don't know which one applies. */}
+          {paused !== false && (
+            <PlayIcon className={cn("fill-current", paused === null ? "size-4" : "size-5")} />
+          )}
+          {paused !== true && (
+            <PauseIcon className={cn("fill-current", paused === null ? "size-4" : "size-5")} />
+          )}
         </Control>
 
         <div className="flex items-center gap-0.5">

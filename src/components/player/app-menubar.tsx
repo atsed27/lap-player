@@ -16,11 +16,12 @@ import {
   MenubarSubTrigger,
   MenubarTrigger,
 } from "@/components/ui/menubar";
+import { playbackLabel } from "@/lib/player";
 import type { Theme } from "@/lib/theme";
 
-// Actions waiting for a backend command, split into separated groups.
-// They render disabled until they are connected.
-const PENDING_MENUS: { label: string; groups: string[][] }[] = [
+// Menu actions, split into separated groups. An action renders disabled
+// until it is connected to a backend command in AppMenubar.
+const MENUS: { label: string; groups: string[][] }[] = [
   {
     label: "Media",
     groups: [["Open File…", "Open Folder…", "Open Network Stream…"], ["Open Recent"]],
@@ -28,7 +29,7 @@ const PENDING_MENUS: { label: string; groups: string[][] }[] = [
   {
     label: "Playback",
     groups: [
-      ["Play", "Stop"],
+      ["Play / Pause", "Stop"],
       ["Previous", "Next"],
       ["Jump Back 10 s", "Jump Forward 10 s"],
       ["Speed"],
@@ -49,6 +50,10 @@ const PENDING_MENUS: { label: string; groups: string[][] }[] = [
 ];
 
 type AppMenubarProps = {
+  // null when unknown
+  paused: boolean | null;
+  canTogglePlayback: boolean;
+  onTogglePlayback: () => void;
   playlistOpen: boolean;
   onPlaylistOpenChange: (open: boolean) => void;
   statusBarOpen: boolean;
@@ -59,6 +64,10 @@ type AppMenubarProps = {
 };
 
 export function AppMenubar(props: AppMenubarProps) {
+  // Menu items that already have a backend command.
+  const connected: Record<string, { enabled: boolean; run: () => void } | undefined> = {
+    "Play / Pause": { enabled: props.canTogglePlayback, run: props.onTogglePlayback },
+  };
   const themeLabel = props.isDark ? "Switch to light mode" : "Switch to dark mode";
 
   return (
@@ -71,7 +80,7 @@ export function AppMenubar(props: AppMenubarProps) {
       </div>
 
       <Menubar className="border-none">
-        {PENDING_MENUS.map((menu) => (
+        {MENUS.map((menu) => (
           <MenubarMenu key={menu.label}>
             <MenubarTrigger className="px-2 font-normal">{menu.label}</MenubarTrigger>
             <MenubarContent className="min-w-52">
@@ -79,8 +88,13 @@ export function AppMenubar(props: AppMenubarProps) {
                 <Fragment key={items[0]}>
                   {index > 0 && <MenubarSeparator />}
                   {items.map((item) => (
-                    <MenubarItem key={item} disabled>
-                      {item}
+                    <MenubarItem
+                      key={item}
+                      disabled={!connected[item]?.enabled}
+                      onClick={connected[item]?.run}
+                    >
+                      {item === "Play / Pause" ? playbackLabel(props.paused) : item}
+                      {item === "Play / Pause" && <MenubarShortcut>Space</MenubarShortcut>}
                     </MenubarItem>
                   ))}
                 </Fragment>

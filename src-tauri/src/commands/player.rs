@@ -35,3 +35,16 @@ pub fn open_video(state: State<'_, AppState>, path: String) -> Result<(), String
 
     Ok(())
 }
+
+#[tauri::command]
+pub fn toggle_playback(state: State<'_, AppState>) -> Result<bool, String> {
+    //ensure_player_started(state.inner())?;
+    let mut player = state.player.lock().map_err(|err| err.to_string())?;
+    //    let mpv = player.as_mut().as_ref().ok_or("Player is not running")?;
+    let mpv = player.as_mut().ok_or("Player is not running")?;
+
+    if !mpv.is_running().map_err(|err| err.to_string())? {
+        return Err("MPV process is not running".to_string());
+    }
+    mpv.toggle_playback().map_err(|err| err.to_string())
+}
