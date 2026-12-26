@@ -17,7 +17,7 @@ impl MpvPlayer {
         });
 
         writeln!(stream, "{}", unpause)?;
-
+        let mut stream = self.connect()?;
         let command = json!({
             "command": ["loadfile", path]
         });
