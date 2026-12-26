@@ -126,6 +126,70 @@ impl MpvPlayer {
 
         Ok(())
     }
+
+    pub fn get_current_time(&self) -> std::io::Result<f64> {
+        let mut connect = self.connect()?;
+        let command = json!({
+            "command": ["get_property", "time-pos"]
+        });
+        writeln!(connect, "{}", command)?;
+        let mut replay = String::new();
+        BufReader::new(connect).read_line(&mut replay)?;
+        let response: serde_json::Value = serde_json::from_str(&replay)?;
+        if response["error"] != "success" {
+            return Err(std::io::Error::other("Cant get curret time"));
+        }
+        response["data"]
+            .as_f64()
+            .ok_or_else(|| std::io::Error::other("Cant get curret time "))
+    }
+    pub fn get_duration(&self) -> std::io::Result<f64> {
+        let mut stream = self.connect()?;
+
+        let command = json!({
+            "command": ["get_property", "duration"]
+        });
+
+        writeln!(stream, "{}", command)?;
+
+        let mut response = String::new();
+        BufReader::new(stream).read_line(&mut response)?;
+
+        let response: serde_json::Value =
+            serde_json::from_str(&response).map_err(std::io::Error::other)?;
+
+        if response["error"] != "success" {
+            return Err(std::io::Error::other("Failed to get duration"));
+        }
+
+        response["data"]
+            .as_f64()
+            .ok_or_else(|| std::io::Error::other("Invalid duration"))
+    }
+
+    pub fn seek_forward(&self) -> std::io::Result<()> {
+        let mut connect = self.connect()?;
+        let command = json!({
+            "command": ["seek", 10, "relative"]
+        });
+        writeln!(connect, "{}", command)?;
+        // //read get data
+        // let mut replay = String::new();
+        // BufReader::new(&mut replay)
+        Ok(())
+    }
+
+    pub fn seek_backward(&self) -> std::io::Result<()> {
+        let mut stream = self.connect()?;
+
+        let command = json!({
+            "command": ["seek", -10, "relative"]
+        });
+
+        writeln!(stream, "{}", command)?;
+
+        Ok(())
+    }
 }
 
 pub(super) fn send_quit(player: &MpvPlayer) -> std::io::Result<()> {

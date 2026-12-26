@@ -118,3 +118,52 @@ pub fn set_volume(state: State<'_, AppState>, volume: f64) -> Result<(), String>
     mpv.set_volume(volume.clamp(0.0, 130.0))
         .map_err(|err| err.to_string())
 }
+
+#[tauri::command]
+pub fn get_current_time(state: State<'_, AppState>) -> Result<f64, String> {
+    let mut player = state.player.lock().map_err(|err| err.to_string())?;
+
+    let mpv = player.as_mut().ok_or("Player is not running")?;
+
+    if !mpv.is_running().map_err(|err| err.to_string())? {
+        return Err("MPV process is not running".to_string());
+    }
+
+    mpv.get_current_time().map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+pub fn get_duration(state: State<'_, AppState>) -> Result<f64, String> {
+    let mut player = state.player.lock().map_err(|err| err.to_string())?;
+
+    let mpv = player.as_mut().ok_or("Player is not running")?;
+
+    if !mpv.is_running().map_err(|err| err.to_string())? {
+        return Err("MPV process is not running".to_string());
+    }
+
+    mpv.get_duration().map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+pub fn seek_forward(state: State<'_, AppState>) -> Result<(), String> {
+    let mut player = state.player.lock().map_err(|err| err.to_string())?;
+    let mpv = player.as_mut().ok_or("Player is not running")?;
+
+    if !mpv.is_running().map_err(|err| err.to_string())? {
+        return Err("MPV process is not running".to_string());
+    }
+
+    mpv.seek_forward().map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+pub fn seek_backward(state: State<'_, AppState>) -> Result<(), String> {
+    let mut my_sate = state.player.lock().map_err(|err| err.to_string())?;
+    let mpv = my_sate.as_mut().ok_or("Player is not Running")?;
+    if mpv.is_running().map_err(|err| err.to_string())? {
+        return Err("MPV Proces is not running".to_string());
+    }
+
+    mpv.seek_backward().map_err(|err| err.to_string())
+}
