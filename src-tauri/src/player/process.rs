@@ -19,6 +19,7 @@ impl MpvPlayer {
     }
 
     pub fn is_running(&mut self) -> std::io::Result<bool> {
+        println!("self {:?}", self.process);
         match self.process.try_wait()? {
             None => Ok(true),
             Some(_) => Ok(false),

@@ -5,6 +5,8 @@ import { Stage } from "@/components/player/stage";
 import { StatusBar } from "@/components/player/status-bar";
 import { Transport } from "@/components/player/transport";
 import {
+  getPauseState,
+  isPlayerClosed,
   openVideo,
   startPlayer,
   togglePlayback,
@@ -14,6 +16,8 @@ import { useTheme } from "@/lib/theme";
 
 const VIDEO_PATH =
   "/home/danilap/Downloads/telegram/Dune.Part.Two.2024.720p.AMZN.WEBRip.x264- @apple_movies101.mkv";
+
+const PAUSE_POLL_MS = 500;
 
 function App() {
   const [engine, setEngine] = useState<EngineStatus>({ state: "starting" });
@@ -49,6 +53,33 @@ function App() {
 
   const canTogglePlayback = engine.state === "opened";
 
+  useEffect(() => {
+    if (!canTogglePlayback) return;
+
+    let active = true;
+    let timer: number | undefined;
+
+    async function poll() {
+      try {
+        const next = await getPauseState();
+        if (active) setPaused(next);
+      } catch (error) {
+        if (active && isPlayerClosed(error)) {
+          setPaused(null);
+          setEngine({ state: "ready" });
+          return;
+        }
+      }
+      if (active) timer = window.setTimeout(poll, PAUSE_POLL_MS);
+    }
+
+    poll();
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [canTogglePlayback]);
+
   async function handleOpen(path: string) {
     setEngine({ state: "opening" });
     try {
@@ -63,8 +94,7 @@ function App() {
 
   async function handleTogglePlayback() {
     try {
-      const next = await togglePlayback();
-      setPaused((current) => next ?? !current);
+      setPaused(await togglePlayback());
     } catch (error) {
       console.error("Failed to toggle playback:", error);
       setPaused(null);

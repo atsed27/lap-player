@@ -48,3 +48,13 @@ pub fn toggle_playback(state: State<'_, AppState>) -> Result<bool, String> {
     }
     mpv.toggle_playback().map_err(|err| err.to_string())
 }
+
+#[tauri::command]
+pub fn get_pause_state(state: State<'_, AppState>) -> Result<bool, String> {
+    let mut player = state.player.lock().map_err(|err| err.to_string())?;
+    let mpv = player.as_mut().ok_or("Player is not running")?;
+    if !mpv.is_running().map_err(|err| err.to_string())? {
+        return Err("Mvp process is not running".to_string());
+    }
+    mpv.get_pause_state().map_err(|err| err.to_string())
+}

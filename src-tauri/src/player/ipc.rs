@@ -47,7 +47,7 @@ impl MpvPlayer {
 
         let response: serde_json::Value =
             serde_json::from_str(&response).map_err(std::io::Error::other)?;
-        println!("re {:?}", response);
+        // println!("re {:?}", response);
         if response["error"] != "success" {
             return Err(std::io::Error::other("Failed to get pause state"));
         }

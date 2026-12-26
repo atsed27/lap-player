@@ -15,7 +15,11 @@ const RETRY_DELAY_MS = 200;
 
 export const startPlayer = () => invoke<void>("start_player");
 
-export const togglePlayback = () => invoke<boolean | null>("toggle_playback");
+export const togglePlayback = () => invoke<boolean>("toggle_playback");
+
+export const getPauseState = () => invoke<boolean>("get_pause_state");
+
+export const isPlayerClosed = (error: unknown) => String(error).includes("not running");
 
 export async function openVideo(path: string) {
   await startPlayer();

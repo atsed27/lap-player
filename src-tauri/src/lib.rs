@@ -1,14 +1,14 @@
 pub mod commands;
 pub mod player;
-pub use commands::{open_video, start_player, toggle_playback};
+pub use commands::{get_pause_state, open_video, start_player, toggle_playback};
 use std::sync::Mutex;
-
+use tauri::{Manager, RunEvent};
 pub struct AppState {
     pub player: Mutex<Option<player::MpvPlayer>>,
 }
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .manage(AppState {
             player: Mutex::new(None),
@@ -16,8 +16,28 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             start_player,
             open_video,
-            toggle_playback
+            toggle_playback,
+            get_pause_state
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .expect("error while running tauri application");
+
+    app.run(|app_handle, events| {
+        if let RunEvent::Exit = events {
+            let state = app_handle.state::<AppState>();
+
+            match state.player.lock() {
+                Ok(mut player) => {
+                    if let Some(mpv) = player.as_mut() {
+                        if let Err(error) = mpv.shutdown() {
+                            eprintln!("Failed to shut down MPV: {error}");
+                        }
+                    }
+                }
+                Err(error) => {
+                    eprintln!("Failed to access player state: {error}");
+                }
+            }
+        }
+    })
 }
