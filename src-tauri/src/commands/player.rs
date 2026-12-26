@@ -72,3 +72,49 @@ pub fn stop_video(state: State<'_, AppState>) -> Result<(), String> {
     mpv.stop_video().map_err(|err| err.to_string())?;
     Ok(())
 }
+
+#[tauri::command]
+pub fn get_volume(state: State<'_, AppState>) -> Result<f64, String> {
+    let mut player = state.player.lock().map_err(|err| err.to_string())?;
+
+    let mpv = player.as_mut().ok_or("Player is not running")?;
+    if !mpv.is_running().map_err(|err| err.to_string())? {
+        return Err("MPV process is not running".to_string());
+    }
+    mpv.get_volume().map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+pub fn increase_volume(state: State<'_, AppState>) -> Result<(), String> {
+    let mut player = state.player.lock().map_err(|err| err.to_string())?;
+    let mpv = player.as_mut().ok_or("Player is not running")?;
+
+    if !mpv.is_running().map_err(|err| err.to_string())? {
+        return Err("MPV process is not running".to_string());
+    }
+
+    mpv.increase_volume().map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+pub fn decrease_volume(state: State<'_, AppState>) -> Result<(), String> {
+    let mut player = state.player.lock().map_err(|err| err.to_string())?;
+    let mpv = player.as_mut().ok_or("Player is not running")?;
+
+    if !mpv.is_running().map_err(|err| err.to_string())? {
+        return Err("MPV process is not running".to_string());
+    }
+
+    mpv.decrease_volume().map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+pub fn set_volume(state: State<'_, AppState>, volume: f64) -> Result<(), String> {
+    let mut my_state = state.player.lock().map_err(|err| err.to_string())?;
+    let mpv = my_state.as_mut().ok_or("Playing is not running")?;
+    if !mpv.is_running().map_err(|err| err.to_string())? {
+        return Err("MPV process is not running".to_string());
+    }
+    mpv.set_volume(volume.clamp(0.0, 130.0))
+        .map_err(|err| err.to_string())
+}

@@ -2,6 +2,8 @@ use serde_json::json;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 
+use crate::commands;
+
 use super::process::MpvPlayer;
 
 impl MpvPlayer {
@@ -69,6 +71,59 @@ impl MpvPlayer {
             "command":["stop"]
         });
         writeln!(stream, "{}", command)?;
+        Ok(())
+    }
+
+    pub fn get_volume(&self) -> std::io::Result<f64> {
+        let mut stream = self.connect()?;
+        let command = json!({
+            "command": ["get_property", "volume"]
+        });
+        writeln!(stream, "{}", command)?;
+        let mut response = String::new();
+        BufReader::new(stream).read_line(&mut response)?;
+        let response: serde_json::Value =
+            serde_json::from_str(&response).map_err(std::io::Error::other)?;
+        if response["error"] != "success" {
+            return Err(std::io::Error::other("Failed to get pause state"));
+        }
+        let get_data = response["data"]
+            .as_f64()
+            .ok_or_else(|| std::io::Error::other("Invalid pause state"));
+        println!("vol is {:?}", get_data);
+        get_data
+    }
+
+    pub fn increase_volume(&self) -> std::io::Result<()> {
+        let mut stream = self.connect()?;
+        let command = json!({
+          "command":["add","volume",5]
+        });
+        writeln!(stream, "{}", command)?;
+
+        Ok(())
+    }
+    pub fn decrease_volume(&self) -> std::io::Result<()> {
+        let mut stream = self.connect()?;
+
+        let command = json!({
+            "command": ["add", "volume", -5]
+        });
+
+        writeln!(stream, "{}", command)?;
+
+        Ok(())
+    }
+
+    pub fn set_volume(&self, volume: f64) -> std::io::Result<()> {
+        let mut connect = self.connect()?;
+        let task = json!({
+            "command":["set_property","volume",volume]
+        });
+        writeln!(connect, "{}", task)?;
+        let mut replay = String::new();
+        BufReader::new(connect).read_line(&mut replay)?;
+
         Ok(())
     }
 }

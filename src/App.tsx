@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppMenubar } from "@/components/player/app-menubar";
 import { PlaylistPanel } from "@/components/player/playlist-panel";
 import { Stage } from "@/components/player/stage";
 import { StatusBar } from "@/components/player/status-bar";
 import { Transport } from "@/components/player/transport";
 import {
+  changeVolume,
+  decreaseVolume,
   getPauseState,
+  getVolume,
+  increaseVolume,
   isPlayerClosed,
   openVideo,
   startPlayer,
@@ -19,12 +23,14 @@ const FIRST_VIDEO_PATH =
   "/home/danilap/Downloads/telegram/Dune.Part.Two.2024.720p.AMZN.WEBRip.x264- @apple_movies101.mkv";
 const SECOND_VIDEO_PATH = "/home/danilap/Downloads/telegram/the sopranos 1.mp4";
 
-const PAUSE_POLL_MS = 500;
+const PLAYER_POLL_MS = 500;
 
 function App() {
   const [engine, setEngine] = useState<EngineStatus>({ state: "starting" });
   const [videoPath, setVideoPath] = useState(FIRST_VIDEO_PATH);
   const [paused, setPaused] = useState<boolean | null>(null);
+  const [volume, setVolume] = useState<number | null>(null);
+  const volumeDragging = useRef(false);
   const [playlistOpen, setPlaylistOpen] = useState(true);
   const [statusBarOpen, setStatusBarOpen] = useState(true);
   const { theme, setTheme, isDark } = useTheme();
@@ -73,7 +79,9 @@ function App() {
           return;
         }
       }
-      if (active) timer = window.setTimeout(poll, PAUSE_POLL_MS);
+      const nextVolume = await getVolume().catch(() => null);
+      if (active && nextVolume !== null && !volumeDragging.current) setVolume(nextVolume);
+      if (active) timer = window.setTimeout(poll, PLAYER_POLL_MS);
     }
 
     poll();
@@ -105,18 +113,45 @@ function App() {
     }
   }
 
+  async function handleVolumeChange(change: () => Promise<void>) {
+    try {
+      await change();
+      setVolume(await getVolume());
+    } catch (error) {
+      console.error("Failed to change volume:", error);
+    }
+  }
+
+  function handleVolumeSlide(next: number) {
+    volumeDragging.current = true;
+    setVolume(next);
+    changeVolume(next).catch((error) => console.error("Failed to set volume:", error));
+  }
+
+  function handleVolumeSlideEnd(next: number) {
+    handleVolumeChange(() => changeVolume(next)).finally(() => {
+      volumeDragging.current = false;
+    });
+  }
+
+  const handleVolumeUp = () => handleVolumeChange(increaseVolume);
+  const handleVolumeDown = () => handleVolumeChange(decreaseVolume);
+
   useEffect(() => {
     if (!canTogglePlayback) return;
 
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== " " || event.ctrlKey || event.altKey || event.metaKey) return;
+      if (![" ", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+      if (event.ctrlKey || event.altKey || event.metaKey) return;
 
       const target = event.target as Element;
       if (target.closest("input:not([type=range]), textarea, [contenteditable], [role=menu]")) return;
 
       event.preventDefault();
       event.stopPropagation();
-      if (!event.repeat) handleTogglePlayback();
+      if (event.key === "ArrowUp") handleVolumeUp();
+      else if (event.key === "ArrowDown") handleVolumeDown();
+      else if (!event.repeat) handleTogglePlayback();
     }
 
     window.addEventListener("keydown", onKeyDown, true);
@@ -139,6 +174,9 @@ function App() {
   return (
     <div className="flex h-screen flex-col overflow-hidden select-none">
       <AppMenubar
+        canChangeVolume={engine.state === "opened"}
+        onVolumeUp={handleVolumeUp}
+        onVolumeDown={handleVolumeDown}
         canStop={engine.state === "opened"}
         onStop={handleStop}
         paused={paused}
@@ -159,6 +197,10 @@ function App() {
       </main>
 
       <Transport
+        volume={volume}
+        canChangeVolume={engine.state === "opened"}
+        onVolumeSlide={handleVolumeSlide}
+        onVolumeSlideEnd={handleVolumeSlideEnd}
         canStop={engine.state === "opened"}
         onStop={handleStop}
         paused={paused}

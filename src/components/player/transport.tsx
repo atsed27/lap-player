@@ -17,6 +17,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { playbackLabel } from "@/lib/player";
 import { cn } from "@/lib/utils";
 
+const MAX_VOLUME = 130;
+
 type ControlProps = ComponentProps<typeof Button> & { label: string };
 
 function Control({ label, className, ...props }: ControlProps) {
@@ -40,6 +42,10 @@ function Control({ label, className, ...props }: ControlProps) {
 }
 
 type TransportProps = {
+  volume: number | null;
+  canChangeVolume: boolean;
+  onVolumeSlide: (volume: number) => void;
+  onVolumeSlideEnd: (volume: number) => void;
   canStop: boolean;
   onStop: () => void;
   paused: boolean | null;
@@ -50,6 +56,10 @@ type TransportProps = {
 };
 
 export function Transport({
+  volume,
+  canChangeVolume,
+  onVolumeSlide,
+  onVolumeSlideEnd,
   canStop,
   onStop,
   paused,
@@ -118,7 +128,21 @@ export function Transport({
           <Control label="Mute" disabled>
             <Volume2Icon />
           </Control>
-          <Slider aria-label="Volume" value={[100]} disabled className="mr-2 w-24! max-sm:hidden" />
+          <Slider
+            aria-label="Volume"
+            value={[Math.min(volume ?? 0, MAX_VOLUME)]}
+            max={MAX_VOLUME}
+            disabled={!canChangeVolume}
+            onValueChange={(value) => onVolumeSlide([value].flat()[0])}
+            onValueCommitted={(value) => onVolumeSlideEnd([value].flat()[0])}
+            className="mr-2 w-24! *:cursor-pointer *:py-2 max-sm:hidden"
+          />
+          <span
+            aria-label="Volume level"
+            className="w-9 text-right text-xs text-muted-foreground tabular-nums"
+          >
+            {volume === null ? "--" : `${Math.round(volume)}%`}
+          </span>
         </div>
       </div>
     </footer>

@@ -1,6 +1,9 @@
 pub mod commands;
 pub mod player;
-pub use commands::{get_pause_state, open_video, start_player, stop_video, toggle_playback};
+pub use commands::{
+    decrease_volume, get_pause_state, get_volume, increase_volume, open_video, set_volume,
+    start_player, stop_video, toggle_playback,
+};
 use std::sync::Mutex;
 use tauri::{Manager, RunEvent};
 
@@ -19,7 +22,11 @@ pub fn run() {
             open_video,
             toggle_playback,
             get_pause_state,
-            stop_video
+            stop_video,
+            get_volume,
+            increase_volume,
+            decrease_volume,
+            set_volume
         ])
         .build(tauri::generate_context!())
         .expect("error while running tauri application");

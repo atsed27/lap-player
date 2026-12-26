@@ -47,7 +47,16 @@ const MENUS: { label: string; groups: string[][] }[] = [
   },
 ];
 
+const SHORTCUTS: Record<string, string | undefined> = {
+  "Play / Pause": "Space",
+  "Increase Volume": "↑",
+  "Decrease Volume": "↓",
+};
+
 type AppMenubarProps = {
+  canChangeVolume: boolean;
+  onVolumeUp: () => void;
+  onVolumeDown: () => void;
   canStop: boolean;
   onStop: () => void;
   paused: boolean | null;
@@ -65,6 +74,8 @@ type AppMenubarProps = {
 export function AppMenubar(props: AppMenubarProps) {
   const connected: Record<string, { enabled: boolean; run: () => void } | undefined> = {
     "Play / Pause": { enabled: props.canTogglePlayback, run: props.onTogglePlayback },
+    "Increase Volume": { enabled: props.canChangeVolume, run: props.onVolumeUp },
+    "Decrease Volume": { enabled: props.canChangeVolume, run: props.onVolumeDown },
     Stop: { enabled: props.canStop, run: props.onStop },
   };
   const themeLabel = props.isDark ? "Switch to light mode" : "Switch to dark mode";
@@ -93,7 +104,7 @@ export function AppMenubar(props: AppMenubarProps) {
                       onClick={connected[item]?.run}
                     >
                       {item === "Play / Pause" ? playbackLabel(props.paused) : item}
-                      {item === "Play / Pause" && <MenubarShortcut>Space</MenubarShortcut>}
+                      {SHORTCUTS[item] && <MenubarShortcut>{SHORTCUTS[item]}</MenubarShortcut>}
                     </MenubarItem>
                   ))}
                 </Fragment>

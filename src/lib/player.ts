@@ -19,6 +19,14 @@ export const togglePlayback = () => invoke<boolean>("toggle_playback");
 
 export const getPauseState = () => invoke<boolean>("get_pause_state");
 
+export const getVolume = () => invoke<number>("get_volume");
+
+export const changeVolume = (volume: number) => invoke<void>("set_volume", { volume });
+
+export const increaseVolume = () => invoke<void>("increase_volume");
+
+export const decreaseVolume = () => invoke<void>("decrease_volume");
+
 export const stopVideo = () => invoke<void>("stop_video");
 
 export const isPlayerClosed = (error: unknown) => String(error).includes("not running");
