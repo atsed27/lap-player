@@ -7,7 +7,6 @@ type StageProps = {
   onOpen: () => void;
 };
 
-// The video area. Always dark, like the letterbox around a video.
 export function Stage({ engine, onOpen }: StageProps) {
   const opening = engine.state === "opening";
 

@@ -28,7 +28,6 @@ function Control({ label, className, ...props }: ControlProps) {
             variant="ghost"
             size="icon"
             aria-label={label}
-            // keeps the tooltip reachable while the control is disabled
             focusableWhenDisabled
             className={cn("aria-disabled:cursor-default aria-disabled:opacity-50", className)}
             {...props}
@@ -41,7 +40,6 @@ function Control({ label, className, ...props }: ControlProps) {
 }
 
 type TransportProps = {
-  // null when unknown
   paused: boolean | null;
   canTogglePlayback: boolean;
   onTogglePlayback: () => void;
@@ -49,7 +47,6 @@ type TransportProps = {
   onPlaylistToggle: () => void;
 };
 
-// Disabled controls are waiting for their backend commands.
 export function Transport({
   paused,
   canTogglePlayback,
@@ -65,7 +62,6 @@ export function Transport({
         <span aria-label="Duration">--:--</span>
       </div>
 
-      {/* Same order as VLC: play, skip/stop, view, modes, then volume on the right. */}
       <div className="mt-1.5 flex items-center gap-3">
         <Control
           label={`${playbackLabel(paused)} (Space)`}
@@ -74,7 +70,6 @@ export function Transport({
           disabled={!canTogglePlayback}
           onClick={onTogglePlayback}
         >
-          {/* Both icons when we don't know which one applies. */}
           {paused !== false && (
             <PlayIcon className={cn("fill-current", paused === null ? "size-4" : "size-5")} />
           )}

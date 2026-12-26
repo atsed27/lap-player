@@ -19,8 +19,6 @@ import {
 import { playbackLabel } from "@/lib/player";
 import type { Theme } from "@/lib/theme";
 
-// Menu actions, split into separated groups. An action renders disabled
-// until it is connected to a backend command in AppMenubar.
 const MENUS: { label: string; groups: string[][] }[] = [
   {
     label: "Media",
@@ -50,7 +48,6 @@ const MENUS: { label: string; groups: string[][] }[] = [
 ];
 
 type AppMenubarProps = {
-  // null when unknown
   paused: boolean | null;
   canTogglePlayback: boolean;
   onTogglePlayback: () => void;
@@ -64,7 +61,6 @@ type AppMenubarProps = {
 };
 
 export function AppMenubar(props: AppMenubarProps) {
-  // Menu items that already have a backend command.
   const connected: Record<string, { enabled: boolean; run: () => void } | undefined> = {
     "Play / Pause": { enabled: props.canTogglePlayback, run: props.onTogglePlayback },
   };
