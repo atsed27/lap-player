@@ -1,23 +1,16 @@
 import { Fragment } from "react";
-import { MoonIcon, PlayIcon, SunIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { PlayIcon } from "lucide-react";
 import {
   Menubar,
   MenubarCheckboxItem,
   MenubarContent,
   MenubarItem,
   MenubarMenu,
-  MenubarRadioGroup,
-  MenubarRadioItem,
   MenubarSeparator,
   MenubarShortcut,
-  MenubarSub,
-  MenubarSubContent,
-  MenubarSubTrigger,
   MenubarTrigger,
 } from "@/components/ui/menubar";
 import { playbackLabel } from "@/lib/player";
-import type { Theme } from "@/lib/theme";
 
 const MENUS: { label: string; groups: string[][] }[] = [
   {
@@ -49,6 +42,7 @@ const MENUS: { label: string; groups: string[][] }[] = [
 
 const SHORTCUTS: Record<string, string | undefined> = {
   "Play / Pause": "Space",
+  Fullscreen: "F",
   "Jump Back 10 s": "←",
   "Jump Forward 10 s": "→",
   "Increase Volume": "↑",
@@ -56,6 +50,10 @@ const SHORTCUTS: Record<string, string | undefined> = {
 };
 
 type AppMenubarProps = {
+  canToggleFullscreen: boolean;
+  onToggleFullscreen: () => void;
+  canOpen: boolean;
+  onOpen: () => void;
   canSeek: boolean;
   onSeekForward: () => void;
   onSeekBackward: () => void;
@@ -71,13 +69,12 @@ type AppMenubarProps = {
   onPlaylistOpenChange: (open: boolean) => void;
   statusBarOpen: boolean;
   onStatusBarOpenChange: (open: boolean) => void;
-  theme: Theme;
-  isDark: boolean;
-  onThemeChange: (theme: Theme) => void;
 };
 
 export function AppMenubar(props: AppMenubarProps) {
   const connected: Record<string, { enabled: boolean; run: () => void } | undefined> = {
+    Fullscreen: { enabled: props.canToggleFullscreen, run: props.onToggleFullscreen },
+    "Open File…": { enabled: props.canOpen, run: props.onOpen },
     "Play / Pause": { enabled: props.canTogglePlayback, run: props.onTogglePlayback },
     "Jump Back 10 s": { enabled: props.canSeek, run: props.onSeekBackward },
     "Jump Forward 10 s": { enabled: props.canSeek, run: props.onSeekForward },
@@ -85,7 +82,6 @@ export function AppMenubar(props: AppMenubarProps) {
     "Decrease Volume": { enabled: props.canChangeVolume, run: props.onVolumeDown },
     Stop: { enabled: props.canStop, run: props.onStop },
   };
-  const themeLabel = props.isDark ? "Switch to light mode" : "Switch to dark mode";
 
   return (
     <header className="flex h-10 shrink-0 items-center gap-2 border-b bg-background px-3">
@@ -136,34 +132,9 @@ export function AppMenubar(props: AppMenubarProps) {
             >
               Status Bar
             </MenubarCheckboxItem>
-            <MenubarSeparator />
-            <MenubarSub>
-              <MenubarSubTrigger inset>Theme</MenubarSubTrigger>
-              <MenubarSubContent>
-                <MenubarRadioGroup
-                  value={props.theme}
-                  onValueChange={(value) => props.onThemeChange(value as Theme)}
-                >
-                  <MenubarRadioItem value="system">System</MenubarRadioItem>
-                  <MenubarRadioItem value="light">Light</MenubarRadioItem>
-                  <MenubarRadioItem value="dark">Dark</MenubarRadioItem>
-                </MenubarRadioGroup>
-              </MenubarSubContent>
-            </MenubarSub>
           </MenubarContent>
         </MenubarMenu>
       </Menubar>
-
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        className="ml-auto"
-        aria-label={themeLabel}
-        title={themeLabel}
-        onClick={() => props.onThemeChange(props.isDark ? "light" : "dark")}
-      >
-        {props.isDark ? <SunIcon /> : <MoonIcon />}
-      </Button>
     </header>
   );
 }

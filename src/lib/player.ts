@@ -1,4 +1,27 @@
 import { invoke } from "@tauri-apps/api/core";
+import { open } from "@tauri-apps/plugin-dialog";
+
+const VIDEO_EXTENSIONS = [
+  "mp4", "mkv", "webm", "avi", "mov", "m4v", "mpg", "mpeg", "ts", "m2ts", "wmv", "flv", "ogv", "3gp",
+];
+
+const AUDIO_EXTENSIONS = ["mp3", "flac", "wav", "ogg", "opus", "m4a", "aac", "wma"];
+
+const withUpperCase = (extensions: string[]) => [
+  ...extensions,
+  ...extensions.map((extension) => extension.toUpperCase()),
+];
+
+export const pickMediaFile = () =>
+  open({
+    title: "Open File",
+    multiple: false,
+    directory: false,
+    filters: [
+      { name: "Media files", extensions: withUpperCase([...VIDEO_EXTENSIONS, ...AUDIO_EXTENSIONS]) },
+      { name: "All files", extensions: ["*"] },
+    ],
+  });
 
 export type EngineStatus =
   | { state: "starting" }

@@ -14,6 +14,7 @@ import {
   increaseVolume,
   isPlayerClosed,
   openVideo,
+  pickMediaFile,
   seekBackward,
   seekForward,
   seekTo,
@@ -23,26 +24,22 @@ import {
   togglePlayback,
   type EngineStatus,
 } from "@/lib/player";
-import { useTheme } from "@/lib/theme";
-
-const FIRST_VIDEO_PATH =
-  "/home/danilap/Downloads/telegram/Dune.Part.Two.2024.720p.AMZN.WEBRip.x264- @apple_movies101.mkv";
-const SECOND_VIDEO_PATH = "/home/danilap/Downloads/telegram/the sopranos 1.mp4";
+import { useFullscreen } from "@/lib/fullscreen";
+import { cn } from "@/lib/utils";
 
 const PLAYER_POLL_MS = 500;
 
 function App() {
   const [engine, setEngine] = useState<EngineStatus>({ state: "starting" });
-  const [videoPath, setVideoPath] = useState(FIRST_VIDEO_PATH);
   const [paused, setPaused] = useState<boolean | null>(null);
   const [volume, setVolume] = useState<number | null>(null);
   const [currentTime, setCurrentTime] = useState<number | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
+  const picking = useRef(false);
   const timeDragging = useRef(false);
   const volumeDragging = useRef(false);
   const [playlistOpen, setPlaylistOpen] = useState(true);
   const [statusBarOpen, setStatusBarOpen] = useState(true);
-  const { theme, setTheme, isDark } = useTheme();
 
   useEffect(() => {
     const finishStarting = (next: EngineStatus) =>
@@ -70,6 +67,9 @@ function App() {
   }, []);
 
   const canTogglePlayback = engine.state === "opened";
+  const { fullscreen, controlsVisible, controlsRef, toggleFullscreen } =
+    useFullscreen(canTogglePlayback);
+  const canToggleFullscreen = canTogglePlayback || fullscreen;
 
   useEffect(() => {
     if (!canTogglePlayback) return;
@@ -119,6 +119,23 @@ function App() {
     } catch (error) {
       console.error("Failed to open video:", error);
       setEngine({ state: "error", message: `Couldn't open the video: ${error}` });
+    }
+  }
+
+  async function handlePickFile() {
+    if (picking.current) return;
+
+    picking.current = true;
+    try {
+      const path = await pickMediaFile();
+      if (path) await handleOpen(path);
+    } catch (error) {
+      console.error("Failed to open the file picker:", error);
+      if (engine.state !== "opened") {
+        setEngine({ state: "error", message: `Couldn't open the file picker: ${error}` });
+      }
+    } finally {
+      picking.current = false;
     }
   }
 
@@ -209,7 +226,6 @@ function App() {
   async function handleStop() {
     try {
       await stopVideo();
-      setVideoPath(SECOND_VIDEO_PATH);
       setPaused(null);
       setEngine({ state: "ready" });
     } catch (error) {
@@ -220,53 +236,73 @@ function App() {
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden select-none">
-      <AppMenubar
-        canSeek={duration !== null}
-        onSeekForward={handleSeekForward}
-        onSeekBackward={handleSeekBackward}
-        canChangeVolume={engine.state === "opened"}
-        onVolumeUp={handleVolumeUp}
-        onVolumeDown={handleVolumeDown}
-        canStop={engine.state === "opened"}
-        onStop={handleStop}
-        paused={paused}
-        canTogglePlayback={canTogglePlayback}
-        onTogglePlayback={handleTogglePlayback}
-        playlistOpen={playlistOpen}
-        onPlaylistOpenChange={setPlaylistOpen}
-        statusBarOpen={statusBarOpen}
-        onStatusBarOpenChange={setStatusBarOpen}
-        theme={theme}
-        isDark={isDark}
-        onThemeChange={setTheme}
-      />
+    <div
+      className={cn(
+        "relative flex h-screen flex-col overflow-hidden select-none",
+        !controlsVisible && "cursor-none",
+      )}
+    >
+      {!fullscreen && (
+        <AppMenubar
+          canToggleFullscreen={canToggleFullscreen}
+          onToggleFullscreen={toggleFullscreen}
+          canOpen={engine.state !== "opening"}
+          onOpen={handlePickFile}
+          canSeek={duration !== null}
+          onSeekForward={handleSeekForward}
+          onSeekBackward={handleSeekBackward}
+          canChangeVolume={engine.state === "opened"}
+          onVolumeUp={handleVolumeUp}
+          onVolumeDown={handleVolumeDown}
+          canStop={engine.state === "opened"}
+          onStop={handleStop}
+          paused={paused}
+          canTogglePlayback={canTogglePlayback}
+          onTogglePlayback={handleTogglePlayback}
+          playlistOpen={playlistOpen}
+          onPlaylistOpenChange={setPlaylistOpen}
+          statusBarOpen={statusBarOpen}
+          onStatusBarOpenChange={setStatusBarOpen}
+        />
+      )}
 
       <main className="relative flex min-h-0 flex-1">
-        <Stage engine={engine} onOpen={() => handleOpen(videoPath)} />
-        {playlistOpen && <PlaylistPanel onClose={() => setPlaylistOpen(false)} />}
+        <Stage engine={engine} onOpen={handlePickFile} onToggleFullscreen={fullscreen ? undefined : toggleFullscreen} />
+        {playlistOpen && !fullscreen && <PlaylistPanel onClose={() => setPlaylistOpen(false)} />}
       </main>
 
-      <Transport
-        currentTime={currentTime}
-        duration={duration}
-        onSeekSlide={handleSeekSlide}
-        onSeekSlideEnd={handleSeekSlideEnd}
-        onSeekForward={handleSeekForward}
-        onSeekBackward={handleSeekBackward}
-        volume={volume}
-        canChangeVolume={engine.state === "opened"}
-        onVolumeSlide={handleVolumeSlide}
-        onVolumeSlideEnd={handleVolumeSlideEnd}
-        canStop={engine.state === "opened"}
-        onStop={handleStop}
-        paused={paused}
-        canTogglePlayback={canTogglePlayback}
-        onTogglePlayback={handleTogglePlayback}
-        playlistOpen={playlistOpen}
-        onPlaylistToggle={() => setPlaylistOpen((open) => !open)}
-      />
-      {statusBarOpen && <StatusBar engine={engine} />}
+      <div
+        ref={controlsRef}
+        className={cn(
+          "shrink-0",
+          fullscreen && "absolute inset-x-0 bottom-0 z-10 transition-opacity duration-200",
+          !controlsVisible && "pointer-events-none opacity-0",
+        )}
+      >
+        <Transport
+          currentTime={currentTime}
+          duration={duration}
+          onSeekSlide={handleSeekSlide}
+          onSeekSlideEnd={handleSeekSlideEnd}
+          onSeekForward={handleSeekForward}
+          onSeekBackward={handleSeekBackward}
+          volume={volume}
+          canChangeVolume={engine.state === "opened"}
+          onVolumeSlide={handleVolumeSlide}
+          onVolumeSlideEnd={handleVolumeSlideEnd}
+          canStop={engine.state === "opened"}
+          onStop={handleStop}
+          paused={paused}
+          canTogglePlayback={canTogglePlayback}
+          onTogglePlayback={handleTogglePlayback}
+          fullscreen={fullscreen}
+          canToggleFullscreen={canToggleFullscreen}
+          onToggleFullscreen={toggleFullscreen}
+          playlistOpen={playlistOpen}
+          onPlaylistToggle={() => setPlaylistOpen((open) => !open)}
+        />
+      </div>
+      {statusBarOpen && !fullscreen && <StatusBar engine={engine} />}
     </div>
   );
 }

@@ -5,19 +5,26 @@ import type { EngineStatus } from "@/lib/player";
 type StageProps = {
   engine: EngineStatus;
   onOpen: () => void;
+  onToggleFullscreen?: () => void;
 };
 
-export function Stage({ engine, onOpen }: StageProps) {
+export function Stage({ engine, onOpen, onToggleFullscreen }: StageProps) {
   const opening = engine.state === "opening";
 
   if (engine.state === "opened") {
-    return <section aria-label="Video" className="min-w-0 flex-1" />;
+    return (
+      <section
+        aria-label="Video"
+        className="min-w-0 flex-1"
+        onDoubleClick={onToggleFullscreen}
+      />
+    );
   }
 
   return (
     <section
       aria-label="Video"
-      className="dark flex min-w-0 flex-1 flex-col items-center justify-center overflow-auto bg-transparent p-6 text-center text-foreground"
+      className="flex min-w-0 flex-1 flex-col items-center justify-center overflow-auto bg-transparent p-6 text-center text-foreground"
     >
       <FilmIcon className="mb-4 size-12 text-muted-foreground" strokeWidth={1.25} />
       <h2 className="max-w-full truncate text-lg font-medium">

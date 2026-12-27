@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import {
   ListVideoIcon,
   MaximizeIcon,
+  MinimizeIcon,
   PauseIcon,
   PlayIcon,
   RepeatIcon,
@@ -57,6 +58,9 @@ type TransportProps = {
   paused: boolean | null;
   canTogglePlayback: boolean;
   onTogglePlayback: () => void;
+  fullscreen: boolean;
+  canToggleFullscreen: boolean;
+  onToggleFullscreen: () => void;
   playlistOpen: boolean;
   onPlaylistToggle: () => void;
 };
@@ -77,6 +81,9 @@ export function Transport({
   paused,
   canTogglePlayback,
   onTogglePlayback,
+  fullscreen,
+  canToggleFullscreen,
+  onToggleFullscreen,
   playlistOpen,
   onPlaylistToggle,
 }: TransportProps) {
@@ -141,8 +148,12 @@ export function Transport({
         </div>
 
         <div className="flex items-center gap-0.5 border-l pl-3">
-          <Control label="Fullscreen" disabled>
-            <MaximizeIcon />
+          <Control
+            label={fullscreen ? "Exit fullscreen (F)" : "Fullscreen (F)"}
+            disabled={!canToggleFullscreen}
+            onClick={onToggleFullscreen}
+          >
+            {fullscreen ? <MinimizeIcon /> : <MaximizeIcon />}
           </Control>
           <Control
             label={playlistOpen ? "Hide playlist" : "Show playlist"}
