@@ -15,7 +15,7 @@ export function StatusBar({ engine }: { engine: EngineStatus }) {
   return (
     <div
       role="status"
-      className="flex h-6 shrink-0 items-center gap-2 border-t px-3 text-xs text-muted-foreground"
+      className="flex h-6 shrink-0 items-center gap-2 border-t bg-background px-3 text-xs text-muted-foreground"
     >
       <span className={cn("size-1.5 rounded-full", dot)} />
       {label}

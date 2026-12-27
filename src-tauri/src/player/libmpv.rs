@@ -1,4 +1,10 @@
 use libmpv2::Mpv;
+use libmpv2::render::{OpenGLInitParams, RenderContext, RenderParam, RenderParamApiType};
+use std::ffi::c_void;
+
+fn get_proc_address(_: &(), name: &str) -> *mut c_void {
+    epoxy::get_proc_addr(name) as *mut c_void
+}
 
 pub struct LibMpvPlayer {
     mpv: Mpv,
@@ -9,9 +15,25 @@ impl LibMpvPlayer {
         unsafe {
             libc::setlocale(libc::LC_NUMERIC, c"C".as_ptr());
         }
-        let mpv = Mpv::new()?;
+        let mpv = Mpv::with_initializer(|init| {
+            init.set_property("vo", "libmpv")?;
+            Ok(())
+        })?;
 
         Ok(Self { mpv })
+    }
+
+    pub fn create_render_context(&mut self) -> Result<RenderContext, libmpv2::Error> {
+        RenderContext::new(
+            unsafe { self.mpv.ctx.as_mut() },
+            [
+                RenderParam::ApiType(RenderParamApiType::OpenGl),
+                RenderParam::InitParams(OpenGLInitParams {
+                    get_proc_address,
+                    ctx: (),
+                }),
+            ],
+        )
     }
 
     pub fn open_video(&self, path: &str) -> Result<(), Box<dyn std::error::Error>> {

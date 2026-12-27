@@ -88,7 +88,7 @@ export function AppMenubar(props: AppMenubarProps) {
   const themeLabel = props.isDark ? "Switch to light mode" : "Switch to dark mode";
 
   return (
-    <header className="flex h-10 shrink-0 items-center gap-2 border-b px-3">
+    <header className="flex h-10 shrink-0 items-center gap-2 border-b bg-background px-3">
       <div className="flex items-center gap-2 pr-1">
         <span className="grid size-5 place-items-center rounded-md bg-primary text-primary-foreground">
           <PlayIcon className="size-3 fill-current" />
