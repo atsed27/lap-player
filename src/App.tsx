@@ -51,8 +51,8 @@ function App() {
     startPlayer().then(
       () => finishStarting({ state: "ready" }),
       (error) => {
-        console.error("Failed to start mpv:", error);
-        finishStarting({ state: "error", message: `Couldn't start mpv: ${error}` });
+        console.error("Failed to start libmpv:", error);
+        finishStarting({ state: "error", message: `Couldn't start libmpv: ${error}` });
       },
     );
   }, []);
@@ -124,7 +124,8 @@ function App() {
 
   async function handleTogglePlayback() {
     try {
-      setPaused(await togglePlayback());
+      await togglePlayback();
+      setPaused((current) => !current);
     } catch (error) {
       console.error("Failed to toggle playback:", error);
       setPaused(null);

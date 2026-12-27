@@ -1,58 +1,88 @@
 pub mod commands;
 pub mod player;
-pub use commands::{
-    decrease_volume, get_current_time, get_duration, get_pause_state, get_volume, increase_volume,
-    open_video, seek_backward, seek_forward, seek_to, set_volume, start_player, stop_video,
-    toggle_playback,
-};
-use std::sync::Mutex;
-use tauri::{Manager, RunEvent};
 
-pub struct AppState {
-    pub player: Mutex<Option<player::MpvPlayer>>,
+use std::sync::Mutex;
+use tauri::Manager;
+
+pub use commands::{
+    get_current_time, get_duration, get_pause_state, get_volume, open_libmpv_video, seek_video,
+    set_volume, start_libmpv_player, toggle_playback,
+};
+
+pub struct LibMpvState {
+    pub player: Mutex<Option<player::libmpv::LibMpvPlayer>>,
 }
+
+#[cfg(target_os = "linux")]
+fn attach_native_video(window: &tauri::WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
+    use gtk::prelude::*;
+
+    let default_vbox = window.default_vbox()?;
+
+    let webview = default_vbox
+        .children()
+        .into_iter()
+        .next()
+        .ok_or("Tauri WebView widget not found")?;
+
+    let native_video = {
+        let app = window.app_handle().clone();
+        player::native_video::NativeVideo::new(move || {
+            let state = app.state::<LibMpvState>();
+            let mut player = state.player.lock().map_err(|e| e.to_string())?;
+
+            if player.is_none() {
+                *player = Some(player::libmpv::LibMpvPlayer::new().map_err(|e| e.to_string())?);
+            }
+
+            player
+                .as_mut()
+                .ok_or("Player is not running")?
+                .create_render_context()
+                .map_err(|e| e.to_string())
+        })
+    };
+
+    default_vbox.remove(&webview);
+
+    native_video.overlay.add_overlay(&webview);
+
+    default_vbox.pack_start(&native_video.overlay, true, true, 0);
+    native_video.overlay.show_all();
+
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let app = tauri::Builder::default()
+    tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .manage(AppState {
+        .manage(LibMpvState {
             player: Mutex::new(None),
         })
+        .setup(|app| {
+            #[cfg(target_os = "linux")]
+            {
+                let window = app
+                    .get_webview_window("main")
+                    .ok_or("Main window not found")?;
+
+                attach_native_video(&window)?;
+            }
+
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
-            start_player,
-            open_video,
+            start_libmpv_player,
+            open_libmpv_video,
             toggle_playback,
             get_pause_state,
-            stop_video,
-            get_volume,
-            increase_volume,
-            decrease_volume,
-            set_volume,
-            get_duration,
             get_current_time,
-            seek_backward,
-            seek_forward,
-            seek_to
+            get_duration,
+            get_volume,
+            set_volume,
+            seek_video
         ])
-        .build(tauri::generate_context!())
+        .run(tauri::generate_context!())
         .expect("error while running tauri application");
-
-    app.run(|app_handle, events| {
-        if let RunEvent::Exit = events {
-            let state = app_handle.state::<AppState>();
-
-            match state.player.lock() {
-                Ok(mut player) => {
-                    if let Some(mpv) = player.as_mut() {
-                        if let Err(error) = mpv.shutdown() {
-                            eprintln!("Failed to shut down MPV: {error}");
-                        }
-                    }
-                }
-                Err(error) => {
-                    eprintln!("Failed to access player state: {error}");
-                }
-            }
-        }
-    })
 }

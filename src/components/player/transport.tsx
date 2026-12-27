@@ -16,10 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatTime, playbackLabel } from "@/lib/player";
+import { formatTime, MAX_VOLUME, playbackLabel } from "@/lib/player";
 import { cn } from "@/lib/utils";
-
-const MAX_VOLUME = 130;
 
 type ControlProps = ComponentProps<typeof Button> & { label: string };
 
@@ -85,7 +83,7 @@ export function Transport({
   const showHours = (duration ?? 0) >= 3600;
 
   return (
-    <footer aria-label="Playback controls" className="shrink-0 border-t px-3 pt-2 pb-2.5">
+    <footer aria-label="Playback controls" className="shrink-0 border-t bg-background px-3 pt-2 pb-2.5">
       <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
         <span aria-label="Elapsed time">{formatTime(currentTime, showHours)}</span>
         <Slider

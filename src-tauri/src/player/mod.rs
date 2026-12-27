@@ -1,4 +1,6 @@
-mod ipc;
-mod process;
+//mod ipc;
+pub mod libmpv;
+pub mod native_video;
+//mod process;
 
-pub use process::MpvPlayer;
+// pub use process::MpvPlayer;
