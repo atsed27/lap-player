@@ -124,7 +124,8 @@ function App() {
 
   async function handleTogglePlayback() {
     try {
-      setPaused(await togglePlayback());
+      await togglePlayback();
+      setPaused((current) => !current);
     } catch (error) {
       console.error("Failed to toggle playback:", error);
       setPaused(null);

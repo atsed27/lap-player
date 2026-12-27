@@ -4,7 +4,10 @@ pub mod player;
 use std::sync::Mutex;
 use tauri::Manager;
 
-pub use commands::{open_libmpv_video, start_libmpv_player};
+pub use commands::{
+    get_current_time, get_duration, get_pause_state, get_volume, open_libmpv_video, seek_video,
+    set_volume, start_libmpv_player, toggle_playback,
+};
 
 pub struct LibMpvState {
     pub player: Mutex<Option<player::libmpv::LibMpvPlayer>>,
@@ -71,7 +74,14 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             start_libmpv_player,
-            open_libmpv_video
+            open_libmpv_video,
+            toggle_playback,
+            get_pause_state,
+            get_current_time,
+            get_duration,
+            get_volume,
+            set_volume,
+            seek_video
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

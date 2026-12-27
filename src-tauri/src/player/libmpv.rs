@@ -23,6 +23,12 @@ impl LibMpvPlayer {
         Ok(Self { mpv })
     }
 
+    pub fn toggle_libmpv_playback(&self) -> Result<(), libmpv2::Error> {
+        let paused = self.mpv.get_property::<bool>("pause")?;
+
+        self.mpv.set_property("pause", !paused)?;
+        Ok(())
+    }
     pub fn create_render_context(&mut self) -> Result<RenderContext, libmpv2::Error> {
         RenderContext::new(
             unsafe { self.mpv.ctx.as_mut() },
@@ -62,6 +68,23 @@ impl LibMpvPlayer {
 
     pub fn set_volume(&self, volume: f64) -> Result<(), libmpv2::Error> {
         self.mpv.set_property("volume", volume)
+    }
+
+    pub fn get_current_time(&self) -> Result<f64, libmpv2::Error> {
+        self.mpv.get_property("time-pos")
+    }
+
+    pub fn get_duration(&self) -> Result<f64, libmpv2::Error> {
+        self.mpv.get_property("duration")
+    }
+
+    pub fn seek(&self, position: f64) -> Result<(), libmpv2::Error> {
+        let position = position.max(0.0);
+        let position = position.to_string();
+
+        self.mpv.command("seek", &[&position, "absolute"])?;
+
+        Ok(())
     }
 }
 

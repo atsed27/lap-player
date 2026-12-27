@@ -12,6 +12,10 @@ export const playbackLabel = (paused: boolean | null) =>
 
 export const SEEK_STEP_SECONDS = 10;
 
+export const MAX_VOLUME = 130;
+
+const VOLUME_STEP = 5;
+
 export function formatTime(seconds: number | null, showHours: boolean) {
   if (seconds === null) return "--:--";
 
@@ -27,7 +31,7 @@ export function formatTime(seconds: number | null, showHours: boolean) {
 
 export const startPlayer = () => invoke<void>("start_libmpv_player");
 
-export const togglePlayback = () => invoke<boolean>("toggle_playback");
+export const togglePlayback = () => invoke<void>("toggle_playback");
 
 export const getPauseState = () => invoke<boolean>("get_pause_state");
 
@@ -35,19 +39,50 @@ export const getVolume = () => invoke<number>("get_volume");
 
 export const changeVolume = (volume: number) => invoke<void>("set_volume", { volume });
 
-export const increaseVolume = () => invoke<void>("increase_volume");
+async function stepVolume(step: number) {
+  const volume = await getVolume();
+  await changeVolume(Math.min(Math.max(volume + step, 0), MAX_VOLUME));
+}
 
-export const decreaseVolume = () => invoke<void>("decrease_volume");
+export const increaseVolume = () => stepVolume(VOLUME_STEP);
+
+export const decreaseVolume = () => stepVolume(-VOLUME_STEP);
 
 export const getCurrentTime = () => invoke<number>("get_current_time");
 
 export const getDuration = () => invoke<number>("get_duration");
 
-export const seekTo = (seconds: number) => invoke<void>("seek_to", { seconds });
+const SEEK_SETTLE_MS = 500;
 
-export const seekForward = () => invoke<void>("seek_forward");
+let seekTarget: number | null = null;
+let seekSettleTimer: number | undefined;
 
-export const seekBackward = () => invoke<void>("seek_backward");
+const seekVideo = (position: number) => invoke<void>("seek_video", { position });
+
+export function seekTo(seconds: number) {
+  window.clearTimeout(seekSettleTimer);
+  seekTarget = null;
+  return seekVideo(Math.max(seconds, 0));
+}
+
+async function stepSeek(step: number) {
+  if (seekTarget === null) {
+    const time = await getCurrentTime();
+    seekTarget ??= time;
+  }
+  seekTarget = Math.max(seekTarget + step, 0);
+
+  window.clearTimeout(seekSettleTimer);
+  seekSettleTimer = window.setTimeout(() => {
+    seekTarget = null;
+  }, SEEK_SETTLE_MS);
+
+  await seekVideo(seekTarget);
+}
+
+export const seekForward = () => stepSeek(SEEK_STEP_SECONDS);
+
+export const seekBackward = () => stepSeek(-SEEK_STEP_SECONDS);
 
 export const stopVideo = () => invoke<void>("stop_video");
 

@@ -16,10 +16,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatTime, playbackLabel } from "@/lib/player";
+import { formatTime, MAX_VOLUME, playbackLabel } from "@/lib/player";
 import { cn } from "@/lib/utils";
-
-const MAX_VOLUME = 130;
 
 type ControlProps = ComponentProps<typeof Button> & { label: string };
 
