@@ -1731,6 +1731,7 @@ dependencies = [
 name = "lap-player"
 version = "0.1.0"
 dependencies = [
+ "libc",
  "libmpv2",
  "serde",
  "serde_json",

@@ -6,6 +6,9 @@ pub struct LibMpvPlayer {
 
 impl LibMpvPlayer {
     pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
+        unsafe {
+            libc::setlocale(libc::LC_NUMERIC, c"C".as_ptr());
+        }
         let mpv = Mpv::new()?;
 
         Ok(Self { mpv })

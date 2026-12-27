@@ -2,11 +2,11 @@ import type { EngineStatus } from "@/lib/player";
 import { cn } from "@/lib/utils";
 
 const STATUS = {
-  starting: { label: "Starting mpv…", dot: "bg-primary" },
-  ready: { label: "mpv ready", dot: "bg-emerald-500" },
+  starting: { label: "Starting libmpv…", dot: "bg-primary" },
+  ready: { label: "libmpv ready", dot: "bg-emerald-500" },
   opening: { label: "Opening video…", dot: "bg-primary" },
   opened: { label: "Video sent to mpv", dot: "bg-emerald-500" },
-  error: { label: "mpv error", dot: "bg-destructive" },
+  error: { label: "libmpv error", dot: "bg-destructive" },
 } satisfies Record<EngineStatus["state"], { label: string; dot: string }>;
 
 export function StatusBar({ engine }: { engine: EngineStatus }) {

@@ -28,7 +28,7 @@ export function formatTime(seconds: number | null, showHours: boolean) {
 const OPEN_ATTEMPTS = 15;
 const RETRY_DELAY_MS = 200;
 
-export const startPlayer = () => invoke<void>("start_player");
+export const startPlayer = () => invoke<void>("start_libmpv_player");
 
 export const togglePlayback = () => invoke<boolean>("toggle_playback");
 
