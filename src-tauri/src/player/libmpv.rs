@@ -15,6 +15,10 @@ impl LibMpvPlayer {
     }
 
     pub fn open_video(&self, path: &str) -> Result<(), Box<dyn std::error::Error>> {
+        if !std::path::Path::new(path).exists() {
+            return Err(format!("File not found: {path}").into());
+        }
+
         let quoted_path = format!("\"{}\"", path.replace('\\', "\\\\").replace('"', "\\\""));
 
         self.mpv.command("loadfile", &[&quoted_path, "replace"])?;

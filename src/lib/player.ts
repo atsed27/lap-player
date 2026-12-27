@@ -25,9 +25,6 @@ export function formatTime(seconds: number | null, showHours: boolean) {
     : `${pad(minutes)}:${rest}`;
 }
 
-const OPEN_ATTEMPTS = 15;
-const RETRY_DELAY_MS = 200;
-
 export const startPlayer = () => invoke<void>("start_libmpv_player");
 
 export const togglePlayback = () => invoke<boolean>("toggle_playback");
@@ -56,15 +53,4 @@ export const stopVideo = () => invoke<void>("stop_video");
 
 export const isPlayerClosed = (error: unknown) => String(error).includes("not running");
 
-export async function openVideo(path: string) {
-  await startPlayer();
-
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await invoke<void>("open_video", { path });
-    } catch (error) {
-      if (attempt === OPEN_ATTEMPTS) throw error;
-      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
-    }
-  }
-}
+export const openVideo = (path: string) => invoke<void>("open_libmpv_video", { path });

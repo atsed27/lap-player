@@ -5,7 +5,7 @@ const STATUS = {
   starting: { label: "Starting libmpv…", dot: "bg-primary" },
   ready: { label: "libmpv ready", dot: "bg-emerald-500" },
   opening: { label: "Opening video…", dot: "bg-primary" },
-  opened: { label: "Video sent to mpv", dot: "bg-emerald-500" },
+  opened: { label: "Video sent to libmpv", dot: "bg-emerald-500" },
   error: { label: "libmpv error", dot: "bg-destructive" },
 } satisfies Record<EngineStatus["state"], { label: string; dot: string }>;
 
