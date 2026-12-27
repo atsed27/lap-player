@@ -57,6 +57,7 @@ fn attach_native_video(window: &tauri::WebviewWindow) -> Result<(), Box<dyn std:
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .manage(LibMpvState {
             player: Mutex::new(None),
         })
