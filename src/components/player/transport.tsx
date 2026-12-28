@@ -46,6 +46,10 @@ function Control({ label, className, ...props }: ControlProps) {
 type TransportProps = {
   currentTime: number | null;
   duration: number | null;
+  canPlayPrevious: boolean;
+  onPlayPrevious: () => void;
+  canPlayNext: boolean;
+  onPlayNext: () => void;
   onSeekSlide: (seconds: number) => void;
   onSeekSlideEnd: (seconds: number) => void;
   onSeekForward: () => void;
@@ -72,6 +76,10 @@ type TransportProps = {
 export function Transport({
   currentTime,
   duration,
+  canPlayPrevious,
+  onPlayPrevious,
+  canPlayNext,
+  onPlayNext,
   onSeekSlide,
   onSeekSlideEnd,
   onSeekForward,
@@ -129,7 +137,7 @@ export function Transport({
         </Control>
 
         <div className="flex items-center gap-0.5">
-          <Control label="Previous" disabled>
+          <Control label="Previous (P)" disabled={!canPlayPrevious} onClick={onPlayPrevious}>
             <SkipBackIcon />
           </Control>
           <Control
@@ -149,7 +157,7 @@ export function Transport({
           >
             <RotateCwIcon />
           </Control>
-          <Control label="Next" disabled>
+          <Control label="Next (N)" disabled={!canPlayNext} onClick={onPlayNext}>
             <SkipForwardIcon />
           </Control>
         </div>

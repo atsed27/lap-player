@@ -48,6 +48,8 @@ const SHORTCUTS: Record<string, string | undefined> = {
   "Increase Volume": "↑",
   "Decrease Volume": "↓",
   Mute: "M",
+  Previous: "P",
+  Next: "N",
 };
 
 type AppMenubarProps = {
@@ -55,6 +57,10 @@ type AppMenubarProps = {
   onToggleFullscreen: () => void;
   canOpen: boolean;
   onOpen: () => void;
+  canPlayPrevious: boolean;
+  onPlayPrevious: () => void;
+  canPlayNext: boolean;
+  onPlayNext: () => void;
   canSeek: boolean;
   onSeekForward: () => void;
   onSeekBackward: () => void;
@@ -85,6 +91,8 @@ export function AppMenubar(props: AppMenubarProps) {
     "Increase Volume": { enabled: props.canChangeVolume, run: props.onVolumeUp },
     "Decrease Volume": { enabled: props.canChangeVolume, run: props.onVolumeDown },
     Mute: { enabled: props.canToggleMute, run: props.onToggleMute },
+    Previous: { enabled: props.canPlayPrevious, run: props.onPlayPrevious },
+    Next: { enabled: props.canPlayNext, run: props.onPlayNext },
     Stop: { enabled: props.canStop, run: props.onStop },
   };
 

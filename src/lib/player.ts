@@ -12,16 +12,45 @@ const withUpperCase = (extensions: string[]) => [
   ...extensions.map((extension) => extension.toUpperCase()),
 ];
 
+const MEDIA_FILTERS = [
+  { name: "Media files", extensions: withUpperCase([...VIDEO_EXTENSIONS, ...AUDIO_EXTENSIONS]) },
+  { name: "All files", extensions: ["*"] },
+];
+
 export const pickMediaFile = () =>
-  open({
-    title: "Open File",
-    multiple: false,
-    directory: false,
-    filters: [
-      { name: "Media files", extensions: withUpperCase([...VIDEO_EXTENSIONS, ...AUDIO_EXTENSIONS]) },
-      { name: "All files", extensions: ["*"] },
-    ],
-  });
+  open({ title: "Open File", multiple: false, directory: false, filters: MEDIA_FILTERS });
+
+export const pickMediaFiles = () =>
+  open({ title: "Add to Playlist", multiple: true, directory: false, filters: MEDIA_FILTERS });
+
+export type PlaylistItem = {
+  id: number;
+  filename: string;
+  title?: string;
+  current?: boolean;
+  playing?: boolean;
+};
+
+export const getPlaylist = () => invoke<PlaylistItem[]>("get_libmpv_playlist");
+
+export const addToPlaylist = (path: string) => invoke<void>("add_libmpv_to_playlist", { path });
+
+export async function playPlaylistItem(id: number) {
+  const index = (await getPlaylist()).findIndex((item) => item.id === id);
+  if (index >= 0) await invoke<void>("play_playlist_item", { index });
+}
+
+export async function removeFromPlaylist(id: number) {
+  const index = (await getPlaylist()).findIndex((item) => item.id === id);
+  if (index >= 0) await invoke<void>("remove_from_playlist", { index });
+  return getPlaylist();
+}
+
+export const playNext = () => invoke<void>("play_next");
+
+export const playPrevious = () => invoke<void>("play_previous");
+
+export const fileName = (path: string) => path.split("/").pop() || path;
 
 export type EngineStatus =
   | { state: "starting" }

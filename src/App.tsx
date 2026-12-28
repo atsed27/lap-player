@@ -5,18 +5,25 @@ import { Stage } from "@/components/player/stage";
 import { StatusBar } from "@/components/player/status-bar";
 import { Transport } from "@/components/player/transport";
 import {
+  addToPlaylist,
   changeVolume,
   decreaseVolume,
   getCurrentTime,
   getDuration,
   getMute,
   getPauseState,
+  getPlaylist,
   getStartupFile,
   getVolume,
   increaseVolume,
   isPlayerClosed,
   openVideo,
   pickMediaFile,
+  pickMediaFiles,
+  playNext,
+  playPlaylistItem,
+  playPrevious,
+  removeFromPlaylist,
   seekBackward,
   seekForward,
   seekTo,
@@ -26,6 +33,7 @@ import {
   toggleMute,
   togglePlayback,
   type EngineStatus,
+  type PlaylistItem,
 } from "@/lib/player";
 import { useFullscreen } from "@/lib/fullscreen";
 import { cn } from "@/lib/utils";
@@ -39,6 +47,8 @@ function App() {
   const [muted, setMuted] = useState<boolean | null>(null);
   const [currentTime, setCurrentTime] = useState<number | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
+  const [playlist, setPlaylist] = useState<PlaylistItem[]>([]);
+  const [playlistError, setPlaylistError] = useState<string | null>(null);
   const picking = useRef(false);
   const startupFileChecked = useRef(false);
   const timeDragging = useRef(false);
@@ -78,6 +88,10 @@ function App() {
   const { fullscreen, controlsVisible, controlsRef, toggleFullscreen } =
     useFullscreen(canTogglePlayback);
   const canToggleMute = canTogglePlayback && muted !== null;
+  const currentIndex = playlist.findIndex((item) => item.current);
+  const canPlayPrevious = canTogglePlayback && playlist.length > 0 && currentIndex !== 0;
+  const canPlayNext =
+    canTogglePlayback && currentIndex >= 0 && currentIndex < playlist.length - 1;
   const canToggleFullscreen = canTogglePlayback || fullscreen;
 
   useEffect(() => {
@@ -97,16 +111,18 @@ function App() {
           return;
         }
       }
-      const [nextVolume, nextMuted, nextTime, nextDuration] = await Promise.all([
+      const [nextVolume, nextMuted, nextTime, nextDuration, nextPlaylist] = await Promise.all([
         getVolume().catch(() => null),
         getMute().catch(() => null),
         getCurrentTime().catch(() => null),
         getDuration().catch(() => null),
+        getPlaylist().catch(() => null),
       ]);
       if (active) {
         if (!timeDragging.current) setCurrentTime(nextTime);
         setDuration(nextDuration);
         setMuted(nextMuted);
+        if (nextPlaylist) setPlaylist(nextPlaylist);
       }
       if (active && nextVolume !== null && !volumeDragging.current) setVolume(nextVolume);
       if (active) timer = window.setTimeout(poll, PLAYER_POLL_MS);
@@ -118,18 +134,22 @@ function App() {
       window.clearTimeout(timer);
       setCurrentTime(null);
       setDuration(null);
+      setPlaylist([]);
     };
   }, [canTogglePlayback]);
 
   async function handleOpen(path: string) {
     setEngine({ state: "opening" });
+    setPlaylistError(null);
     try {
       await openVideo(path);
       setPaused((current) => current ?? false);
       setEngine({ state: "opened", path });
+      return true;
     } catch (error) {
       console.error("Failed to open video:", error);
       setEngine({ state: "error", message: `Couldn't open the video: ${error}` });
+      return false;
     }
   }
 
@@ -161,6 +181,58 @@ function App() {
       picking.current = false;
     }
   }
+
+  async function handleAddFiles() {
+    if (picking.current) return;
+
+    picking.current = true;
+    setPlaylistError(null);
+    try {
+      const paths = await pickMediaFiles();
+      if (!paths?.length) return;
+
+      const queued = canTogglePlayback ? paths : paths.slice(1);
+      if (!canTogglePlayback && !(await handleOpen(paths[0]))) return;
+
+      for (const path of queued) await addToPlaylist(path);
+      setPlaylist(await getPlaylist());
+    } catch (error) {
+      console.error("Failed to add to the playlist:", error);
+      setPlaylistError(`Couldn't add to the playlist: ${error}`);
+    } finally {
+      picking.current = false;
+    }
+  }
+
+  async function handlePlaylistStep(step: () => Promise<void>) {
+    setPlaylistError(null);
+    try {
+      await step();
+      setPlaylist(await getPlaylist());
+    } catch (error) {
+      console.error("Failed to change the playlist item:", error);
+      setPlaylistError(`Couldn't change the video: ${error}`);
+    }
+  }
+
+  async function handleRemoveItem(id: number) {
+    setPlaylistError(null);
+    try {
+      const next = await removeFromPlaylist(id);
+      setPlaylist(next);
+      if (next.length === 0) {
+        setPaused(null);
+        setEngine({ state: "ready" });
+      }
+    } catch (error) {
+      console.error("Failed to remove from the playlist:", error);
+      setPlaylistError(`Couldn't remove from the playlist: ${error}`);
+    }
+  }
+
+  const handlePlayNext = () => handlePlaylistStep(playNext);
+  const handlePlayItem = (id: number) => handlePlaylistStep(() => playPlaylistItem(id));
+  const handlePlayPrevious = () => handlePlaylistStep(playPrevious);
 
   async function handleTogglePlayback() {
     try {
@@ -236,7 +308,7 @@ function App() {
     if (!canTogglePlayback) return;
 
     function onKeyDown(event: KeyboardEvent) {
-      if (![" ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "m", "M"].includes(event.key)) return;
+      if (![" ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "m", "M", "n", "N", "p", "P"].includes(event.key)) return;
       if (event.ctrlKey || event.altKey || event.metaKey) return;
 
       const target = event.target as Element;
@@ -250,12 +322,16 @@ function App() {
       else if (event.key === "ArrowLeft") handleSeekBackward();
       else if (event.repeat) return;
       else if (event.key === " ") handleTogglePlayback();
-      else if (canToggleMute) handleToggleMute();
+      else if (event.key.toLowerCase() === "n") {
+        if (canPlayNext) handlePlayNext();
+      } else if (event.key.toLowerCase() === "p") {
+        if (canPlayPrevious) handlePlayPrevious();
+      } else if (canToggleMute) handleToggleMute();
     }
 
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [canTogglePlayback, canToggleMute, duration]);
+  }, [canTogglePlayback, canToggleMute, canPlayNext, canPlayPrevious, duration]);
 
   async function handleStop() {
     try {
@@ -282,6 +358,10 @@ function App() {
           onToggleFullscreen={toggleFullscreen}
           canOpen={engine.state !== "opening"}
           onOpen={handlePickFile}
+          canPlayPrevious={canPlayPrevious}
+          onPlayPrevious={handlePlayPrevious}
+          canPlayNext={canPlayNext}
+          onPlayNext={handlePlayNext}
           canSeek={duration !== null}
           onSeekForward={handleSeekForward}
           onSeekBackward={handleSeekBackward}
@@ -305,7 +385,17 @@ function App() {
 
       <main className="relative flex min-h-0 flex-1">
         <Stage engine={engine} onOpen={handlePickFile} onToggleFullscreen={fullscreen ? undefined : toggleFullscreen} />
-        {playlistOpen && !fullscreen && <PlaylistPanel onClose={() => setPlaylistOpen(false)} />}
+        {playlistOpen && !fullscreen && (
+          <PlaylistPanel
+            items={playlist}
+            error={playlistError}
+            canAdd={engine.state !== "starting" && engine.state !== "opening"}
+            onAdd={handleAddFiles}
+            onPlay={handlePlayItem}
+            onRemove={handleRemoveItem}
+            onClose={() => setPlaylistOpen(false)}
+          />
+        )}
       </main>
 
       <div
@@ -319,6 +409,10 @@ function App() {
         <Transport
           currentTime={currentTime}
           duration={duration}
+          canPlayPrevious={canPlayPrevious}
+          onPlayPrevious={handlePlayPrevious}
+          canPlayNext={canPlayNext}
+          onPlayNext={handlePlayNext}
           onSeekSlide={handleSeekSlide}
           onSeekSlideEnd={handleSeekSlideEnd}
           onSeekForward={handleSeekForward}

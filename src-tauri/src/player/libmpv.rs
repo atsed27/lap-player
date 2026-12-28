@@ -7,7 +7,7 @@ fn get_proc_address(_: &(), name: &str) -> *mut c_void {
 }
 
 pub struct LibMpvPlayer {
-    mpv: Mpv,
+    pub mpv: Mpv,
 }
 
 impl LibMpvPlayer {
