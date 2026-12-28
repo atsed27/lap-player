@@ -17,6 +17,7 @@ import {
   getVolume,
   increaseVolume,
   isPlayerClosed,
+  NEXT_REPEAT_MODE,
   openVideo,
   pickMediaFile,
   pickMediaFiles,
@@ -28,12 +29,15 @@ import {
   seekForward,
   seekTo,
   SEEK_STEP_SECONDS,
+  setRepeatMode,
+  setShuffleEnabled,
   startPlayer,
   stopVideo,
   toggleMute,
   togglePlayback,
   type EngineStatus,
   type PlaylistItem,
+  type RepeatMode,
 } from "@/lib/player";
 import { useFullscreen } from "@/lib/fullscreen";
 import { cn } from "@/lib/utils";
@@ -49,6 +53,8 @@ function App() {
   const [duration, setDuration] = useState<number | null>(null);
   const [playlist, setPlaylist] = useState<PlaylistItem[]>([]);
   const [playlistError, setPlaylistError] = useState<string | null>(null);
+  const [repeat, setRepeat] = useState<RepeatMode>("off");
+  const [shuffle, setShuffle] = useState(false);
   const picking = useRef(false);
   const startupFileChecked = useRef(false);
   const timeDragging = useRef(false);
@@ -89,9 +95,11 @@ function App() {
     useFullscreen(canTogglePlayback);
   const canToggleMute = canTogglePlayback && muted !== null;
   const currentIndex = playlist.findIndex((item) => item.current);
-  const canPlayPrevious = canTogglePlayback && playlist.length > 0 && currentIndex !== 0;
+  const canPlayPrevious = canTogglePlayback && playlist.length > 0 && (currentIndex !== 0 || repeat === "all");
   const canPlayNext =
-    canTogglePlayback && currentIndex >= 0 && currentIndex < playlist.length - 1;
+    canTogglePlayback &&
+    currentIndex >= 0 &&
+    (currentIndex < playlist.length - 1 || repeat === "all");
   const canToggleFullscreen = canTogglePlayback || fullscreen;
 
   useEffect(() => {
@@ -135,6 +143,7 @@ function App() {
       setCurrentTime(null);
       setDuration(null);
       setPlaylist([]);
+      setShuffle(false);
     };
   }, [canTogglePlayback]);
 
@@ -227,6 +236,30 @@ function App() {
     } catch (error) {
       console.error("Failed to remove from the playlist:", error);
       setPlaylistError(`Couldn't remove from the playlist: ${error}`);
+    }
+  }
+
+  async function handleRepeat() {
+    const next = NEXT_REPEAT_MODE[repeat];
+    setPlaylistError(null);
+    try {
+      await setRepeatMode(next);
+      setRepeat(next);
+    } catch (error) {
+      console.error("Failed to change repeat:", error);
+      setPlaylistError(`Couldn't change repeat: ${error}`);
+    }
+  }
+
+  async function handleShuffle() {
+    setPlaylistError(null);
+    try {
+      await setShuffleEnabled(!shuffle);
+      setShuffle(!shuffle);
+      setPlaylist(await getPlaylist());
+    } catch (error) {
+      console.error("Failed to change shuffle:", error);
+      setPlaylistError(`Couldn't change shuffle: ${error}`);
     }
   }
 
@@ -413,6 +446,12 @@ function App() {
           onPlayPrevious={handlePlayPrevious}
           canPlayNext={canPlayNext}
           onPlayNext={handlePlayNext}
+          repeat={repeat}
+          canRepeat={engine.state !== "starting"}
+          onRepeat={handleRepeat}
+          shuffle={shuffle}
+          canShuffle={canTogglePlayback && (playlist.length > 1 || shuffle)}
+          onShuffle={handleShuffle}
           onSeekSlide={handleSeekSlide}
           onSeekSlideEnd={handleSeekSlideEnd}
           onSeekForward={handleSeekForward}

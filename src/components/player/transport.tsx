@@ -5,6 +5,7 @@ import {
   MinimizeIcon,
   PauseIcon,
   PlayIcon,
+  Repeat1Icon,
   RepeatIcon,
   RotateCcwIcon,
   RotateCwIcon,
@@ -18,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatTime, MAX_VOLUME, muteLabel, playbackLabel } from "@/lib/player";
+import { formatTime, MAX_VOLUME, muteLabel, playbackLabel, type RepeatMode } from "@/lib/player";
 import { cn } from "@/lib/utils";
 
 type ControlProps = ComponentProps<typeof Button> & { label: string };
@@ -43,7 +44,19 @@ function Control({ label, className, ...props }: ControlProps) {
   );
 }
 
+const REPEAT_LABEL: Record<RepeatMode, string> = {
+  off: "Repeat: off",
+  all: "Repeat: all",
+  one: "Repeat: one",
+};
+
 type TransportProps = {
+  repeat: RepeatMode;
+  canRepeat: boolean;
+  onRepeat: () => void;
+  shuffle: boolean;
+  canShuffle: boolean;
+  onShuffle: () => void;
   currentTime: number | null;
   duration: number | null;
   canPlayPrevious: boolean;
@@ -76,6 +89,12 @@ type TransportProps = {
 export function Transport({
   currentTime,
   duration,
+  repeat,
+  canRepeat,
+  onRepeat,
+  shuffle,
+  canShuffle,
+  onShuffle,
   canPlayPrevious,
   onPlayPrevious,
   canPlayNext,
@@ -178,10 +197,22 @@ export function Transport({
           >
             <ListVideoIcon />
           </Control>
-          <Control label="Repeat" disabled>
-            <RepeatIcon />
+          <Control
+            label={REPEAT_LABEL[repeat]}
+            aria-pressed={repeat !== "off"}
+            className="aria-pressed:bg-muted aria-pressed:text-primary"
+            disabled={!canRepeat}
+            onClick={onRepeat}
+          >
+            {repeat === "one" ? <Repeat1Icon /> : <RepeatIcon />}
           </Control>
-          <Control label="Shuffle" disabled>
+          <Control
+            label={shuffle ? "Shuffle: on" : "Shuffle: off"}
+            aria-pressed={shuffle}
+            className="aria-pressed:bg-muted aria-pressed:text-primary"
+            disabled={!canShuffle}
+            onClick={onShuffle}
+          >
             <ShuffleIcon />
           </Control>
         </div>

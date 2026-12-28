@@ -7,8 +7,9 @@ use tauri::Manager;
 pub use commands::{
     add_libmpv_to_playlist, get_current_time, get_duration, get_libmpv_playlist, get_mute,
     get_pause_state, get_startup_file, get_volume, open_libmpv_video, play_next,
-    play_playlist_item, play_previous, remove_from_playlist, seek_video, set_volume,
-    start_libmpv_player, stop_video, toggle_mute, toggle_playback,
+    play_playlist_item, play_previous, remove_from_playlist, seek_video, set_playlist_repeat,
+    set_playlist_shuffle, set_volume, start_libmpv_player, stop_video, toggle_mute,
+    toggle_playback,
 };
 
 pub struct LibMpvState {
@@ -75,6 +76,16 @@ pub fn run() {
 
             Ok(())
         })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
+                let state = window.state::<LibMpvState>();
+                if let Ok(player) = state.player.lock() {
+                    if let Some(player) = player.as_ref() {
+                        player.save_position();
+                    }
+                };
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             start_libmpv_player,
             open_libmpv_video,
@@ -94,7 +105,9 @@ pub fn run() {
             play_previous,
             play_next,
             remove_from_playlist,
-            play_playlist_item
+            play_playlist_item,
+            set_playlist_repeat,
+            set_playlist_shuffle
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

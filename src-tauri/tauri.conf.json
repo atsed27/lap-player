@@ -27,6 +27,10 @@
     "active": true,
     "targets": "all",
     "category": "Video",
+    "linux": {
+      "deb": { "depends": ["libmpv2"] },
+      "rpm": { "depends": ["libmpv.so.2()(64bit)"] }
+    },
     "fileAssociations": [
       { "ext": ["mp4", "m4v"], "mimeType": "video/mp4", "role": "Viewer" },
       { "ext": ["mkv"], "mimeType": "video/x-matroska", "role": "Viewer" },

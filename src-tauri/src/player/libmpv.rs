@@ -12,11 +12,19 @@ pub struct LibMpvPlayer {
 
 impl LibMpvPlayer {
     pub fn new() -> Result<Self, Box<dyn std::error::Error>> {
+        let state_dir = format!(
+            "{}/.local/state/lap-player/watch_later",
+            std::env::var("HOME")?
+        );
+
         unsafe {
             libc::setlocale(libc::LC_NUMERIC, c"C".as_ptr());
         }
         let mpv = Mpv::with_initializer(|init| {
             init.set_property("vo", "libmpv")?;
+            init.set_property("watch-later-dir", state_dir.as_str())?;
+            init.set_property("watch-later-options", "start")?;
+            init.set_property("resume-playback", true)?;
             Ok(())
         })?;
 
@@ -99,6 +107,12 @@ impl LibMpvPlayer {
     pub fn toggle_mute(&self) -> Result<(), libmpv2::Error> {
         let muted = self.get_mute()?;
         self.mpv.set_property("mute", !muted)
+    }
+
+    pub fn save_position(&self) {
+        if let Err(error) = self.mpv.command("write-watch-later-config", &[]) {
+            eprintln!("Could not save the position: {error}");
+        }
     }
 }
 

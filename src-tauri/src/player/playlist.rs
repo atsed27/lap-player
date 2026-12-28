@@ -34,4 +34,26 @@ impl LibMpvPlayer {
         self.mpv.set_property("playlist-pos", index)?;
         self.set_pause(false)
     }
+
+    pub fn set_repeat(&self, mode: &str) -> Result<(), libmpv2::Error> {
+        let (file, playlist) = match mode {
+            "one" => ("inf", "no"),
+            "all" => ("no", "inf"),
+            _ => ("no", "no"),
+        };
+
+        self.mpv.set_property("loop-file", file)?;
+        self.mpv.set_property("loop-playlist", playlist)
+    }
+
+    pub fn set_shuffle(&self, enabled: bool) -> Result<(), libmpv2::Error> {
+        let command = if enabled {
+            "playlist-shuffle"
+        } else {
+            "playlist-unshuffle"
+        };
+
+        self.mpv.command(command, &[])?;
+        Ok(())
+    }
 }

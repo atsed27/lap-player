@@ -46,6 +46,19 @@ export async function removeFromPlaylist(id: number) {
   return getPlaylist();
 }
 
+export type RepeatMode = "off" | "all" | "one";
+
+export const NEXT_REPEAT_MODE: Record<RepeatMode, RepeatMode> = {
+  off: "all",
+  all: "one",
+  one: "off",
+};
+
+export const setRepeatMode = (mode: RepeatMode) => invoke<void>("set_playlist_repeat", { mode });
+
+export const setShuffleEnabled = (enabled: boolean) =>
+  invoke<void>("set_playlist_shuffle", { enabled });
+
 export const playNext = () => invoke<void>("play_next");
 
 export const playPrevious = () => invoke<void>("play_previous");

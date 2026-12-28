@@ -51,3 +51,19 @@ pub fn play_playlist_item(state: State<'_, LibMpvState>, index: i64) -> Result<(
 
     player.play_playlist_item(index).map_err(|e| e.to_string())
 }
+
+#[tauri::command]
+pub fn set_playlist_repeat(state: State<'_, LibMpvState>, mode: String) -> Result<(), String> {
+    let player = state.player.lock().map_err(|e| e.to_string())?;
+    let player = player.as_ref().ok_or("Player is not initialized")?;
+
+    player.set_repeat(&mode).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn set_playlist_shuffle(state: State<'_, LibMpvState>, enabled: bool) -> Result<(), String> {
+    let player = state.player.lock().map_err(|e| e.to_string())?;
+    let player = player.as_ref().ok_or("Player is not initialized")?;
+
+    player.set_shuffle(enabled).map_err(|e| e.to_string())
+}
