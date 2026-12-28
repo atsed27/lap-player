@@ -64,6 +64,12 @@ export const getVolume = () => invoke<number>("get_volume");
 
 export const changeVolume = (volume: number) => invoke<void>("set_volume", { volume });
 
+export const getMute = () => invoke<boolean>("get_mute");
+
+export const toggleMute = () => invoke<void>("toggle_mute");
+
+export const muteLabel = (muted: boolean | null) => (muted ? "Unmute" : "Mute");
+
 async function stepVolume(step: number) {
   const volume = await getVolume();
   await changeVolume(Math.min(Math.max(volume + step, 0), MAX_VOLUME));

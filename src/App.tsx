@@ -9,6 +9,7 @@ import {
   decreaseVolume,
   getCurrentTime,
   getDuration,
+  getMute,
   getPauseState,
   getStartupFile,
   getVolume,
@@ -22,6 +23,7 @@ import {
   SEEK_STEP_SECONDS,
   startPlayer,
   stopVideo,
+  toggleMute,
   togglePlayback,
   type EngineStatus,
 } from "@/lib/player";
@@ -34,6 +36,7 @@ function App() {
   const [engine, setEngine] = useState<EngineStatus>({ state: "starting" });
   const [paused, setPaused] = useState<boolean | null>(null);
   const [volume, setVolume] = useState<number | null>(null);
+  const [muted, setMuted] = useState<boolean | null>(null);
   const [currentTime, setCurrentTime] = useState<number | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
   const picking = useRef(false);
@@ -74,6 +77,7 @@ function App() {
   const canTogglePlayback = engine.state === "opened";
   const { fullscreen, controlsVisible, controlsRef, toggleFullscreen } =
     useFullscreen(canTogglePlayback);
+  const canToggleMute = canTogglePlayback && muted !== null;
   const canToggleFullscreen = canTogglePlayback || fullscreen;
 
   useEffect(() => {
@@ -93,14 +97,16 @@ function App() {
           return;
         }
       }
-      const [nextVolume, nextTime, nextDuration] = await Promise.all([
+      const [nextVolume, nextMuted, nextTime, nextDuration] = await Promise.all([
         getVolume().catch(() => null),
+        getMute().catch(() => null),
         getCurrentTime().catch(() => null),
         getDuration().catch(() => null),
       ]);
       if (active) {
         if (!timeDragging.current) setCurrentTime(nextTime);
         setDuration(nextDuration);
+        setMuted(nextMuted);
       }
       if (active && nextVolume !== null && !volumeDragging.current) setVolume(nextVolume);
       if (active) timer = window.setTimeout(poll, PLAYER_POLL_MS);
@@ -176,6 +182,15 @@ function App() {
     }
   }
 
+  async function handleToggleMute() {
+    try {
+      await toggleMute();
+      setMuted(await getMute());
+    } catch (error) {
+      console.error("Failed to toggle mute:", error);
+    }
+  }
+
   function handleVolumeSlide(next: number) {
     volumeDragging.current = true;
     setVolume(next);
@@ -221,7 +236,7 @@ function App() {
     if (!canTogglePlayback) return;
 
     function onKeyDown(event: KeyboardEvent) {
-      if (![" ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
+      if (![" ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "m", "M"].includes(event.key)) return;
       if (event.ctrlKey || event.altKey || event.metaKey) return;
 
       const target = event.target as Element;
@@ -233,12 +248,14 @@ function App() {
       else if (event.key === "ArrowDown") handleVolumeDown();
       else if (event.key === "ArrowRight") handleSeekForward();
       else if (event.key === "ArrowLeft") handleSeekBackward();
-      else if (!event.repeat) handleTogglePlayback();
+      else if (event.repeat) return;
+      else if (event.key === " ") handleTogglePlayback();
+      else if (canToggleMute) handleToggleMute();
     }
 
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [canTogglePlayback, duration]);
+  }, [canTogglePlayback, canToggleMute, duration]);
 
   async function handleStop() {
     try {
@@ -271,6 +288,9 @@ function App() {
           canChangeVolume={engine.state === "opened"}
           onVolumeUp={handleVolumeUp}
           onVolumeDown={handleVolumeDown}
+          muted={muted}
+          canToggleMute={canToggleMute}
+          onToggleMute={handleToggleMute}
           canStop={engine.state === "opened"}
           onStop={handleStop}
           paused={paused}
@@ -307,6 +327,9 @@ function App() {
           canChangeVolume={engine.state === "opened"}
           onVolumeSlide={handleVolumeSlide}
           onVolumeSlideEnd={handleVolumeSlideEnd}
+          muted={muted}
+          canToggleMute={canToggleMute}
+          onToggleMute={handleToggleMute}
           canStop={engine.state === "opened"}
           onStop={handleStop}
           paused={paused}

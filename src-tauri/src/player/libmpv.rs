@@ -50,6 +50,7 @@ impl LibMpvPlayer {
         let quoted_path = format!("\"{}\"", path.replace('\\', "\\\\").replace('"', "\\\""));
 
         self.mpv.command("loadfile", &[&quoted_path, "replace"])?;
+        self.set_pause(false)?;
 
         Ok(())
     }
@@ -87,9 +88,18 @@ impl LibMpvPlayer {
         Ok(())
     }
     pub fn stop(&self) -> Result<(), libmpv2::Error> {
-    self.mpv.command("stop",&[])?;
-    Ok(())
-}
+        self.mpv.command("stop", &[])?;
+        Ok(())
+    }
+
+    pub fn get_mute(&self) -> Result<bool, libmpv2::Error> {
+        self.mpv.get_property("mute")
+    }
+
+    pub fn toggle_mute(&self) -> Result<(), libmpv2::Error> {
+        let muted = self.get_mute()?;
+        self.mpv.set_property("mute", !muted)
+    }
 }
 
 #[test]

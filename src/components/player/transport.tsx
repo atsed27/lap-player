@@ -13,11 +13,12 @@ import {
   SkipForwardIcon,
   SquareIcon,
   Volume2Icon,
+  VolumeXIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatTime, MAX_VOLUME, playbackLabel } from "@/lib/player";
+import { formatTime, MAX_VOLUME, muteLabel, playbackLabel } from "@/lib/player";
 import { cn } from "@/lib/utils";
 
 type ControlProps = ComponentProps<typeof Button> & { label: string };
@@ -53,6 +54,9 @@ type TransportProps = {
   canChangeVolume: boolean;
   onVolumeSlide: (volume: number) => void;
   onVolumeSlideEnd: (volume: number) => void;
+  muted: boolean | null;
+  canToggleMute: boolean;
+  onToggleMute: () => void;
   canStop: boolean;
   onStop: () => void;
   paused: boolean | null;
@@ -76,6 +80,9 @@ export function Transport({
   canChangeVolume,
   onVolumeSlide,
   onVolumeSlideEnd,
+  muted,
+  canToggleMute,
+  onToggleMute,
   canStop,
   onStop,
   paused,
@@ -172,8 +179,12 @@ export function Transport({
         </div>
 
         <div className="ml-auto flex items-center gap-0.5">
-          <Control label="Mute" disabled>
-            <Volume2Icon />
+          <Control
+            label={`${muteLabel(muted)} (M)`}
+            disabled={!canToggleMute}
+            onClick={onToggleMute}
+          >
+            {muted ? <VolumeXIcon /> : <Volume2Icon />}
           </Control>
           <Slider
             aria-label="Volume"

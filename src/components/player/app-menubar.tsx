@@ -10,7 +10,7 @@ import {
   MenubarShortcut,
   MenubarTrigger,
 } from "@/components/ui/menubar";
-import { playbackLabel } from "@/lib/player";
+import { muteLabel, playbackLabel } from "@/lib/player";
 
 const MENUS: { label: string; groups: string[][] }[] = [
   {
@@ -47,6 +47,7 @@ const SHORTCUTS: Record<string, string | undefined> = {
   "Jump Forward 10 s": "→",
   "Increase Volume": "↑",
   "Decrease Volume": "↓",
+  Mute: "M",
 };
 
 type AppMenubarProps = {
@@ -60,6 +61,9 @@ type AppMenubarProps = {
   canChangeVolume: boolean;
   onVolumeUp: () => void;
   onVolumeDown: () => void;
+  muted: boolean | null;
+  canToggleMute: boolean;
+  onToggleMute: () => void;
   canStop: boolean;
   onStop: () => void;
   paused: boolean | null;
@@ -80,6 +84,7 @@ export function AppMenubar(props: AppMenubarProps) {
     "Jump Forward 10 s": { enabled: props.canSeek, run: props.onSeekForward },
     "Increase Volume": { enabled: props.canChangeVolume, run: props.onVolumeUp },
     "Decrease Volume": { enabled: props.canChangeVolume, run: props.onVolumeDown },
+    Mute: { enabled: props.canToggleMute, run: props.onToggleMute },
     Stop: { enabled: props.canStop, run: props.onStop },
   };
 
@@ -106,7 +111,11 @@ export function AppMenubar(props: AppMenubarProps) {
                       disabled={!connected[item]?.enabled}
                       onClick={connected[item]?.run}
                     >
-                      {item === "Play / Pause" ? playbackLabel(props.paused) : item}
+                      {item === "Play / Pause"
+                        ? playbackLabel(props.paused)
+                        : item === "Mute"
+                          ? muteLabel(props.muted)
+                          : item}
                       {SHORTCUTS[item] && <MenubarShortcut>{SHORTCUTS[item]}</MenubarShortcut>}
                     </MenubarItem>
                   ))}
