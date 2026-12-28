@@ -86,6 +86,10 @@ impl LibMpvPlayer {
 
         Ok(())
     }
+    pub fn stop(&self) -> Result<(), libmpv2::Error> {
+    self.mpv.command("stop",&[])?;
+    Ok(())
+}
 }
 
 #[test]
