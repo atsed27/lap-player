@@ -5,8 +5,8 @@ use std::sync::Mutex;
 use tauri::Manager;
 
 pub use commands::{
-    get_current_time, get_duration, get_pause_state, get_volume, open_libmpv_video, seek_video,
-    set_volume, start_libmpv_player, toggle_playback,
+    get_current_time, get_duration, get_pause_state, get_startup_file, get_volume,
+    open_libmpv_video, seek_video, set_volume, start_libmpv_player, toggle_playback,
 };
 
 pub struct LibMpvState {
@@ -82,7 +82,8 @@ pub fn run() {
             get_duration,
             get_volume,
             set_volume,
-            seek_video
+            seek_video,
+            get_startup_file
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

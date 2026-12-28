@@ -80,3 +80,10 @@ pub fn seek_video(state: State<'_, LibMpvState>, position: f64) -> Result<(), St
 
     player.seek(position).map_err(|e| e.to_string())
 }
+
+#[tauri::command]
+pub fn get_startup_file() -> Option<String> {
+    std::env::args_os()
+        .nth(1)
+        .and_then(|path| path.into_string().ok())
+}

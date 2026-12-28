@@ -54,6 +54,8 @@ export function formatTime(seconds: number | null, showHours: boolean) {
 
 export const startPlayer = () => invoke<void>("start_libmpv_player");
 
+export const getStartupFile = () => invoke<string | null>("get_startup_file");
+
 export const togglePlayback = () => invoke<void>("toggle_playback");
 
 export const getPauseState = () => invoke<boolean>("get_pause_state");

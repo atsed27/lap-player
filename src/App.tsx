@@ -10,6 +10,7 @@ import {
   getCurrentTime,
   getDuration,
   getPauseState,
+  getStartupFile,
   getVolume,
   increaseVolume,
   isPlayerClosed,
@@ -36,6 +37,7 @@ function App() {
   const [currentTime, setCurrentTime] = useState<number | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
   const picking = useRef(false);
+  const startupFileChecked = useRef(false);
   const timeDragging = useRef(false);
   const volumeDragging = useRef(false);
   const [playlistOpen, setPlaylistOpen] = useState(true);
@@ -46,7 +48,10 @@ function App() {
       setEngine((current) => (current.state === "starting" ? next : current));
 
     startPlayer().then(
-      () => finishStarting({ state: "ready" }),
+      () => {
+        finishStarting({ state: "ready" });
+        openStartupFile();
+      },
       (error) => {
         console.error("Failed to start libmpv:", error);
         finishStarting({ state: "error", message: `Couldn't start libmpv: ${error}` });
@@ -119,6 +124,18 @@ function App() {
     } catch (error) {
       console.error("Failed to open video:", error);
       setEngine({ state: "error", message: `Couldn't open the video: ${error}` });
+    }
+  }
+
+  async function openStartupFile() {
+    if (startupFileChecked.current) return;
+
+    startupFileChecked.current = true;
+    try {
+      const path = await getStartupFile();
+      if (path) await handleOpen(path);
+    } catch (error) {
+      console.error("Failed to read the startup file:", error);
     }
   }
 
