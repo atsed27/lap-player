@@ -11,6 +11,7 @@ import {
   getAudioTracks,
   getCurrentTime,
   getDuration,
+  getHasVideo,
   getMute,
   getPauseState,
   getPlaylist,
@@ -60,6 +61,7 @@ function App() {
   const [playlist, setPlaylist] = useState<PlaylistItem[]>([]);
   const [playlistError, setPlaylistError] = useState<string | null>(null);
   const [audioTracks, setAudioTracks] = useState<MediaTrack[]>([]);
+  const [hasVideo, setHasVideo] = useState<boolean | null>(null);
   const [subtitles, setSubtitles] = useState<MediaTrack[]>([]);
   const [repeat, setRepeat] = useState<RepeatMode>("off");
   const [shuffle, setShuffle] = useState(false);
@@ -133,7 +135,7 @@ function App() {
           return;
         }
       }
-      const [nextVolume, nextMuted, nextTime, nextDuration, nextPlaylist, nextSubtitles, nextAudioTracks] =
+      const [nextVolume, nextMuted, nextTime, nextDuration, nextPlaylist, nextSubtitles, nextAudioTracks, nextHasVideo] =
         await Promise.all([
         getVolume().catch(() => null),
         getMute().catch(() => null),
@@ -142,6 +144,7 @@ function App() {
         getPlaylist().catch(() => null),
         getSubtitleTracks().catch(() => null),
         getAudioTracks().catch(() => null),
+        getHasVideo().catch(() => null),
       ]);
       if (active) {
         if (!timeDragging.current) setCurrentTime(nextTime);
@@ -150,6 +153,7 @@ function App() {
         if (nextPlaylist) setPlaylist(nextPlaylist);
         setSubtitles(nextSubtitles ?? []);
         setAudioTracks(nextAudioTracks ?? []);
+        setHasVideo(nextHasVideo);
       }
       if (active && nextVolume !== null && !volumeDragging.current) setVolume(nextVolume);
       if (active) timer = window.setTimeout(poll, PLAYER_POLL_MS);
@@ -164,6 +168,7 @@ function App() {
       setPlaylist([]);
       setSubtitles([]);
       setAudioTracks([]);
+      setHasVideo(null);
       setShuffle(false);
     };
   }, [canTogglePlayback]);
@@ -460,7 +465,12 @@ function App() {
       )}
 
       <main className="relative flex min-h-0 flex-1">
-        <Stage engine={engine} onOpen={handlePickFile} onToggleFullscreen={fullscreen ? undefined : toggleFullscreen} />
+        <Stage
+          engine={engine}
+          audioOnly={hasVideo === false && audioTracks.length > 0}
+          onOpen={handlePickFile}
+          onToggleFullscreen={fullscreen ? undefined : toggleFullscreen}
+        />
         {playlistOpen && !fullscreen && (
           <PlaylistPanel
             items={playlist}

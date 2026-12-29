@@ -80,6 +80,8 @@ export const getAudioTracks = () => invoke<MediaTrack[]>("get_libmpv_audio_track
 
 export const setAudioTrack = (id: number | null) => invoke<void>("set_libmpv_audio_track", { id });
 
+export const getHasVideo = () => invoke<boolean>("get_libmpv_has_video");
+
 const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language" });
 
 function languageName(code: string) {

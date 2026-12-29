@@ -4,20 +4,30 @@ import type { EngineStatus } from "@/lib/player";
 
 type StageProps = {
   engine: EngineStatus;
+  audioOnly: boolean;
   onOpen: () => void;
   onToggleFullscreen?: () => void;
 };
 
-export function Stage({ engine, onOpen, onToggleFullscreen }: StageProps) {
+export function Stage({ engine, audioOnly, onOpen, onToggleFullscreen }: StageProps) {
   const opening = engine.state === "opening";
 
   if (engine.state === "opened") {
     return (
       <section
         aria-label="Video"
-        className="min-w-0 flex-1"
+        className="flex min-w-0 flex-1 items-center justify-center"
         onDoubleClick={onToggleFullscreen}
-      />
+      >
+        {audioOnly && (
+          <img
+            src="/icon.svg"
+            alt=""
+            draggable={false}
+            className="size-56 max-h-[60%] max-w-[60%] object-contain"
+          />
+        )}
+      </section>
     );
   }
 

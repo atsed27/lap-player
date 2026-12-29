@@ -20,3 +20,11 @@ pub fn set_libmpv_audio_track(
 
     player.set_audio_track(id).map_err(|e| e.to_string())
 }
+
+#[tauri::command]
+pub fn get_libmpv_has_video(state: State<'_, LibMpvState>) -> Result<bool, String> {
+    let player = state.player.lock().map_err(|e| e.to_string())?;
+    let player = player.as_ref().ok_or("Player is not initialized")?;
+
+    player.has_video().map_err(|e| e.to_string())
+}
