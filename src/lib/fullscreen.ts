@@ -24,15 +24,18 @@ export function useFullscreen(canEnter: boolean) {
   const toggleFullscreen = () => changeFullscreen(!fullscreen);
 
   useEffect(() => {
+    if (!fullscreen) return;
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
     let timer: number | undefined;
 
     function onResize() {
+      width = Math.max(width, window.innerWidth);
+      height = Math.max(height, window.innerHeight);
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        getCurrentWindow()
-          .isFullscreen()
-          .then(setFullscreen)
-          .catch((error) => console.error("Failed to read fullscreen:", error));
+        if (window.innerWidth < width || window.innerHeight < height) changeFullscreen(false);
       }, RESIZE_SETTLE_MS);
     }
 
@@ -41,7 +44,7 @@ export function useFullscreen(canEnter: boolean) {
       window.clearTimeout(timer);
       window.removeEventListener("resize", onResize);
     };
-  }, []);
+  }, [fullscreen]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -65,7 +68,7 @@ export function useFullscreen(canEnter: boolean) {
 
     function onDoubleClick(event: MouseEvent) {
       const target = event.target as Element;
-      if (target.closest("button, input, [data-slot=slider]")) return;
+      if (target.closest("footer, button, input, [data-slot=slider], [role=menu]")) return;
       changeFullscreen(false);
     }
 
@@ -84,7 +87,9 @@ export function useFullscreen(canEnter: boolean) {
     function hideLater() {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        if (controlsRef.current?.matches(":hover, :active")) hideLater();
+        const controls = controlsRef.current;
+        const menuOpen = controls?.querySelector("[aria-expanded=true]");
+        if (menuOpen || controls?.matches(":hover, :active")) hideLater();
         else setControlsVisible(false);
       }, CONTROLS_HIDE_MS);
     }

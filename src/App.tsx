@@ -8,12 +8,14 @@ import {
   addToPlaylist,
   changeVolume,
   decreaseVolume,
+  getAudioTracks,
   getCurrentTime,
   getDuration,
   getMute,
   getPauseState,
   getPlaylist,
   getStartupFile,
+  getSubtitleTracks,
   getVolume,
   increaseVolume,
   isPlayerClosed,
@@ -29,8 +31,10 @@ import {
   seekForward,
   seekTo,
   SEEK_STEP_SECONDS,
+  setAudioTrack,
   setRepeatMode,
   setShuffleEnabled,
+  setSubtitleTrack,
   startPlayer,
   stopVideo,
   toggleMute,
@@ -38,11 +42,13 @@ import {
   type EngineStatus,
   type PlaylistItem,
   type RepeatMode,
+  type MediaTrack,
 } from "@/lib/player";
 import { useFullscreen } from "@/lib/fullscreen";
 import { cn } from "@/lib/utils";
 
 const PLAYER_POLL_MS = 500;
+const PLAYLIST_OPEN_KEY = "lap-player:playlist-open";
 
 function App() {
   const [engine, setEngine] = useState<EngineStatus>({ state: "starting" });
@@ -53,13 +59,17 @@ function App() {
   const [duration, setDuration] = useState<number | null>(null);
   const [playlist, setPlaylist] = useState<PlaylistItem[]>([]);
   const [playlistError, setPlaylistError] = useState<string | null>(null);
+  const [audioTracks, setAudioTracks] = useState<MediaTrack[]>([]);
+  const [subtitles, setSubtitles] = useState<MediaTrack[]>([]);
   const [repeat, setRepeat] = useState<RepeatMode>("off");
   const [shuffle, setShuffle] = useState(false);
   const picking = useRef(false);
   const startupFileChecked = useRef(false);
   const timeDragging = useRef(false);
   const volumeDragging = useRef(false);
-  const [playlistOpen, setPlaylistOpen] = useState(true);
+  const [playlistOpen, setPlaylistOpen] = useState(
+    () => localStorage.getItem(PLAYLIST_OPEN_KEY) !== "false",
+  );
   const [statusBarOpen, setStatusBarOpen] = useState(true);
 
   useEffect(() => {
@@ -77,6 +87,10 @@ function App() {
       },
     );
   }, []);
+
+  useEffect(() => {
+    localStorage.setItem(PLAYLIST_OPEN_KEY, String(playlistOpen));
+  }, [playlistOpen]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -119,18 +133,23 @@ function App() {
           return;
         }
       }
-      const [nextVolume, nextMuted, nextTime, nextDuration, nextPlaylist] = await Promise.all([
+      const [nextVolume, nextMuted, nextTime, nextDuration, nextPlaylist, nextSubtitles, nextAudioTracks] =
+        await Promise.all([
         getVolume().catch(() => null),
         getMute().catch(() => null),
         getCurrentTime().catch(() => null),
         getDuration().catch(() => null),
         getPlaylist().catch(() => null),
+        getSubtitleTracks().catch(() => null),
+        getAudioTracks().catch(() => null),
       ]);
       if (active) {
         if (!timeDragging.current) setCurrentTime(nextTime);
         setDuration(nextDuration);
         setMuted(nextMuted);
         if (nextPlaylist) setPlaylist(nextPlaylist);
+        setSubtitles(nextSubtitles ?? []);
+        setAudioTracks(nextAudioTracks ?? []);
       }
       if (active && nextVolume !== null && !volumeDragging.current) setVolume(nextVolume);
       if (active) timer = window.setTimeout(poll, PLAYER_POLL_MS);
@@ -143,6 +162,8 @@ function App() {
       setCurrentTime(null);
       setDuration(null);
       setPlaylist([]);
+      setSubtitles([]);
+      setAudioTracks([]);
       setShuffle(false);
     };
   }, [canTogglePlayback]);
@@ -296,6 +317,24 @@ function App() {
     }
   }
 
+  async function handleSubtitleChange(id: number | null) {
+    try {
+      await setSubtitleTrack(id);
+      setSubtitles(await getSubtitleTracks());
+    } catch (error) {
+      console.error("Failed to change the subtitle track:", error);
+    }
+  }
+
+  async function handleAudioTrackChange(id: number | null) {
+    try {
+      await setAudioTrack(id);
+      setAudioTracks(await getAudioTracks());
+    } catch (error) {
+      console.error("Failed to change the audio track:", error);
+    }
+  }
+
   function handleVolumeSlide(next: number) {
     volumeDragging.current = true;
     setVolume(next);
@@ -409,6 +448,10 @@ function App() {
           paused={paused}
           canTogglePlayback={canTogglePlayback}
           onTogglePlayback={handleTogglePlayback}
+          audioTracks={audioTracks}
+          onAudioTrackChange={handleAudioTrackChange}
+          subtitles={subtitles}
+          onSubtitleChange={handleSubtitleChange}
           playlistOpen={playlistOpen}
           onPlaylistOpenChange={setPlaylistOpen}
           statusBarOpen={statusBarOpen}
@@ -435,7 +478,7 @@ function App() {
         ref={controlsRef}
         className={cn(
           "shrink-0",
-          fullscreen && "absolute inset-x-0 bottom-0 z-10 transition-opacity duration-200",
+          fullscreen && "absolute inset-x-4 bottom-8 z-10 mx-auto max-w-2xl transition-opacity duration-200",
           !controlsVisible && "pointer-events-none opacity-0",
         )}
       >
@@ -468,6 +511,10 @@ function App() {
           paused={paused}
           canTogglePlayback={canTogglePlayback}
           onTogglePlayback={handleTogglePlayback}
+          audioTracks={audioTracks}
+          onAudioTrackChange={handleAudioTrackChange}
+          subtitles={subtitles}
+          onSubtitleChange={handleSubtitleChange}
           fullscreen={fullscreen}
           canToggleFullscreen={canToggleFullscreen}
           onToggleFullscreen={toggleFullscreen}

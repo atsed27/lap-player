@@ -5,11 +5,12 @@ use std::sync::Mutex;
 use tauri::Manager;
 
 pub use commands::{
-    add_libmpv_to_playlist, get_current_time, get_duration, get_libmpv_playlist, get_mute,
-    get_pause_state, get_startup_file, get_volume, open_libmpv_video, play_next,
-    play_playlist_item, play_previous, remove_from_playlist, seek_video, set_playlist_repeat,
-    set_playlist_shuffle, set_volume, start_libmpv_player, stop_video, toggle_mute,
-    toggle_playback,
+    add_libmpv_to_playlist, get_current_time, get_duration, get_libmpv_audio_tracks,
+    get_libmpv_playlist, get_libmpv_subtitle_tracks, get_mute, get_pause_state, get_startup_file,
+    get_volume, open_libmpv_video, play_next, play_playlist_item, play_previous,
+    remove_from_playlist, seek_video, set_libmpv_audio_track, set_libmpv_subtitle_track,
+    set_playlist_repeat, set_playlist_shuffle, set_volume, start_libmpv_player, stop_video,
+    toggle_mute, toggle_playback,
 };
 
 pub struct LibMpvState {
@@ -107,7 +108,11 @@ pub fn run() {
             remove_from_playlist,
             play_playlist_item,
             set_playlist_repeat,
-            set_playlist_shuffle
+            set_playlist_shuffle,
+            get_libmpv_subtitle_tracks,
+            set_libmpv_subtitle_track,
+            set_libmpv_audio_track,
+            get_libmpv_audio_tracks
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

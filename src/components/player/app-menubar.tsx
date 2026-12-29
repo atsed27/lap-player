@@ -6,11 +6,22 @@ import {
   MenubarContent,
   MenubarItem,
   MenubarMenu,
+  MenubarRadioGroup,
+  MenubarRadioItem,
   MenubarSeparator,
   MenubarShortcut,
+  MenubarSub,
+  MenubarSubContent,
+  MenubarSubTrigger,
   MenubarTrigger,
 } from "@/components/ui/menubar";
-import { muteLabel, playbackLabel } from "@/lib/player";
+import {
+  audioTrackLabel,
+  muteLabel,
+  playbackLabel,
+  trackLabel,
+  type MediaTrack,
+} from "@/lib/player";
 
 const MENUS: { label: string; groups: string[][] }[] = [
   {
@@ -52,7 +63,49 @@ const SHORTCUTS: Record<string, string | undefined> = {
   Next: "N",
 };
 
+type TrackMenuProps = {
+  label: string;
+  tracks: MediaTrack[];
+  labelOf: (track: MediaTrack) => string;
+  onChange: (id: number) => void;
+  onOff?: () => void;
+};
+
+function TrackMenu({ label, tracks, labelOf, onChange, onOff }: TrackMenuProps) {
+  return (
+    <MenubarSub>
+      <MenubarSubTrigger
+        disabled={tracks.length === 0}
+        className="data-disabled:pointer-events-none data-disabled:opacity-50"
+      >
+        {label}
+      </MenubarSubTrigger>
+      <MenubarSubContent className="max-h-80 min-w-44 overflow-y-auto">
+        <MenubarRadioGroup
+          value={tracks.find((track) => track.selected)?.id ?? null}
+          onValueChange={(id: number | null) => (id === null ? onOff?.() : onChange(id))}
+        >
+          {onOff && (
+            <MenubarRadioItem value={null} closeOnClick>
+              Off
+            </MenubarRadioItem>
+          )}
+          {tracks.map((track) => (
+            <MenubarRadioItem key={track.id} value={track.id} closeOnClick>
+              {labelOf(track)}
+            </MenubarRadioItem>
+          ))}
+        </MenubarRadioGroup>
+      </MenubarSubContent>
+    </MenubarSub>
+  );
+}
+
 type AppMenubarProps = {
+  audioTracks: MediaTrack[];
+  onAudioTrackChange: (id: number | null) => void;
+  subtitles: MediaTrack[];
+  onSubtitleChange: (id: number | null) => void;
   canToggleFullscreen: boolean;
   onToggleFullscreen: () => void;
   canOpen: boolean;
@@ -96,6 +149,21 @@ export function AppMenubar(props: AppMenubarProps) {
     Stop: { enabled: props.canStop, run: props.onStop },
   };
 
+  const trackMenus: Record<string, Omit<TrackMenuProps, "label"> | undefined> = {
+    "Audio Track": {
+      tracks: props.audioTracks,
+      labelOf: audioTrackLabel,
+      onChange: props.onAudioTrackChange,
+      onOff: () => props.onAudioTrackChange(null),
+    },
+    "Subtitle Track": {
+      tracks: props.subtitles,
+      labelOf: trackLabel,
+      onChange: props.onSubtitleChange,
+      onOff: () => props.onSubtitleChange(null),
+    },
+  };
+
   return (
     <header className="flex h-10 shrink-0 items-center gap-2 border-b bg-background px-3">
       <div className="flex items-center gap-2 pr-1">
@@ -113,7 +181,9 @@ export function AppMenubar(props: AppMenubarProps) {
               {menu.groups.map((items, index) => (
                 <Fragment key={items[0]}>
                   {index > 0 && <MenubarSeparator />}
-                  {items.map((item) => (
+                  {items.map((item) => trackMenus[item] ? (
+                    <TrackMenu key={item} label={item} {...trackMenus[item]} />
+                  ) : (
                     <MenubarItem
                       key={item}
                       disabled={!connected[item]?.enabled}

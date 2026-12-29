@@ -17,11 +17,13 @@ impl LibMpvPlayer {
         Ok(playlist)
     }
     pub fn play_next(&self) -> Result<(), libmpv2::Error> {
+        self.save_position();
         self.mpv.command("playlist-next", &[])?;
         Ok(())
     }
 
     pub fn play_previous(&self) -> Result<(), libmpv2::Error> {
+        self.save_position();
         self.mpv.command("playlist-prev", &[])?;
         Ok(())
     }

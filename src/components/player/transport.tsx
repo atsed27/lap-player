@@ -1,5 +1,7 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import {
+  AudioLinesIcon,
+  CaptionsIcon,
   ListVideoIcon,
   MaximizeIcon,
   MinimizeIcon,
@@ -17,9 +19,25 @@ import {
   VolumeXIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { formatTime, MAX_VOLUME, muteLabel, playbackLabel, type RepeatMode } from "@/lib/player";
+import {
+  audioTrackLabel,
+  formatTime,
+  MAX_VOLUME,
+  muteLabel,
+  playbackLabel,
+  trackLabel,
+  type RepeatMode,
+  type MediaTrack,
+} from "@/lib/player";
 import { cn } from "@/lib/utils";
 
 type ControlProps = ComponentProps<typeof Button> & { label: string };
@@ -41,6 +59,62 @@ function Control({ label, className, ...props }: ControlProps) {
       />
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
+  );
+}
+
+type TrackControlProps = {
+  label: string;
+  tracks: MediaTrack[];
+  labelOf: (track: MediaTrack) => string;
+  onChange: (id: number) => void;
+  onOff?: () => void;
+  icon: ReactNode;
+  highlighted?: boolean;
+};
+
+function TrackControl({
+  label,
+  tracks,
+  labelOf,
+  onChange,
+  onOff,
+  icon,
+  highlighted,
+}: TrackControlProps) {
+  const disabled = tracks.length === 0;
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        disabled={disabled}
+        render={
+          <Control
+            label={label}
+            disabled={disabled}
+            className={cn(highlighted && "bg-muted text-primary")}
+          >
+            {icon}
+          </Control>
+        }
+      />
+      <DropdownMenuContent side="top" align="center" className="max-h-80 w-auto min-w-44">
+        <DropdownMenuRadioGroup
+          value={tracks.find((track) => track.selected)?.id ?? null}
+          onValueChange={(id: number | null) => (id === null ? onOff?.() : onChange(id))}
+        >
+          {onOff && (
+            <DropdownMenuRadioItem value={null} closeOnClick>
+              Off
+            </DropdownMenuRadioItem>
+          )}
+          {tracks.map((track) => (
+            <DropdownMenuRadioItem key={track.id} value={track.id} closeOnClick>
+              {labelOf(track)}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -79,6 +153,10 @@ type TransportProps = {
   paused: boolean | null;
   canTogglePlayback: boolean;
   onTogglePlayback: () => void;
+  audioTracks: MediaTrack[];
+  onAudioTrackChange: (id: number | null) => void;
+  subtitles: MediaTrack[];
+  onSubtitleChange: (id: number | null) => void;
   fullscreen: boolean;
   canToggleFullscreen: boolean;
   onToggleFullscreen: () => void;
@@ -115,6 +193,10 @@ export function Transport({
   paused,
   canTogglePlayback,
   onTogglePlayback,
+  audioTracks,
+  onAudioTrackChange,
+  subtitles,
+  onSubtitleChange,
   fullscreen,
   canToggleFullscreen,
   onToggleFullscreen,
@@ -124,7 +206,13 @@ export function Transport({
   const showHours = (duration ?? 0) >= 3600;
 
   return (
-    <footer aria-label="Playback controls" className="shrink-0 border-t bg-background px-3 pt-2 pb-2.5">
+    <footer
+      aria-label="Playback controls"
+      className={cn(
+        "shrink-0 pt-2 pb-2.5",
+        fullscreen ? "rounded-2xl border bg-background/85 px-4 shadow-2xl" : "border-t bg-background px-3",
+      )}
+    >
       <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
         <span aria-label="Elapsed time">{formatTime(currentTime, showHours)}</span>
         <Slider
@@ -189,14 +277,33 @@ export function Transport({
           >
             {fullscreen ? <MinimizeIcon /> : <MaximizeIcon />}
           </Control>
-          <Control
-            label={playlistOpen ? "Hide playlist" : "Show playlist"}
-            aria-pressed={playlistOpen}
-            className="aria-pressed:bg-muted aria-pressed:text-primary"
-            onClick={onPlaylistToggle}
-          >
-            <ListVideoIcon />
-          </Control>
+          <TrackControl
+            label="Audio track"
+            icon={<AudioLinesIcon />}
+            tracks={audioTracks}
+            labelOf={audioTrackLabel}
+            onChange={onAudioTrackChange}
+            onOff={() => onAudioTrackChange(null)}
+          />
+          <TrackControl
+            label="Subtitles"
+            icon={<CaptionsIcon />}
+            tracks={subtitles}
+            labelOf={trackLabel}
+            onChange={onSubtitleChange}
+            onOff={() => onSubtitleChange(null)}
+            highlighted={subtitles.some((track) => track.selected)}
+          />
+          {!fullscreen && (
+            <Control
+              label={playlistOpen ? "Hide playlist" : "Show playlist"}
+              aria-pressed={playlistOpen}
+              className="aria-pressed:bg-muted aria-pressed:text-primary"
+              onClick={onPlaylistToggle}
+            >
+              <ListVideoIcon />
+            </Control>
+          )}
           <Control
             label={REPEAT_LABEL[repeat]}
             aria-pressed={repeat !== "off"}

@@ -63,6 +63,54 @@ export const playNext = () => invoke<void>("play_next");
 
 export const playPrevious = () => invoke<void>("play_previous");
 
+export type MediaTrack = {
+  id: number;
+  title?: string;
+  lang?: string;
+  selected?: boolean;
+  "demux-channel-count"?: number;
+};
+
+export const getSubtitleTracks = () => invoke<MediaTrack[]>("get_libmpv_subtitle_tracks");
+
+export const setSubtitleTrack = (id: number | null) =>
+  invoke<void>("set_libmpv_subtitle_track", { id });
+
+export const getAudioTracks = () => invoke<MediaTrack[]>("get_libmpv_audio_tracks");
+
+export const setAudioTrack = (id: number | null) => invoke<void>("set_libmpv_audio_track", { id });
+
+const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language" });
+
+function languageName(code: string) {
+  try {
+    return LANGUAGE_NAMES.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+export function trackLabel({ id, title, lang }: MediaTrack) {
+  const language = lang && lang !== "und" ? languageName(lang) : undefined;
+  if (title && language && !title.toLowerCase().includes(language.toLowerCase())) {
+    return `${title} [${language}]`;
+  }
+  return title || language || `Track ${id}`;
+}
+
+const CHANNEL_LAYOUTS: Record<number, string | undefined> = {
+  1: "Mono",
+  2: "Stereo",
+  6: "5.1",
+  8: "7.1",
+};
+
+export function audioTrackLabel(track: MediaTrack) {
+  const channels = track["demux-channel-count"];
+  if (!channels) return trackLabel(track);
+  return `${trackLabel(track)} · ${CHANNEL_LAYOUTS[channels] ?? `${channels} channels`}`;
+}
+
 export const fileName = (path: string) => path.split("/").pop() || path;
 
 export type EngineStatus =
