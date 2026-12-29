@@ -6,6 +6,10 @@ A desktop media player that uses [mpv](https://mpv.io/) for playback, built with
 
 The interface is inspired by [VLC](https://www.videolan.org/vlc/).
 
+| Player | Subtitles |
+| --- | --- |
+| ![LapPlayer playing a video](docs/player.png) | ![Choosing a subtitle track](docs/subtitles.png) |
+
 > **Status:** early release, Linux only (64-bit Intel/AMD).
 
 ## Install
