@@ -1,10 +1,37 @@
+<img src="public/icon.svg" alt="" width="96">
+
 # LapPlayer
 
 A desktop media player that uses [mpv](https://mpv.io/) for playback, built with [Tauri 2](https://tauri.app/), Rust, React and TypeScript.
 
 The interface is inspired by [VLC](https://www.videolan.org/vlc/).
 
-> **Status:** early development, Linux only. Video plays inside the app window
+> **Status:** early release, Linux only (64-bit Intel/AMD).
+
+## Install
+
+Download the file for your system from the [releases page](https://github.com/atsed27/lap-player/releases), or use the terminal.
+
+**Fedora**
+
+```sh
+sudo dnf install https://github.com/atsed27/lap-player/releases/download/v0.1.0/lap-player-0.1.0-1.x86_64.rpm
+```
+
+**Ubuntu 24.04+, Debian 13+, Mint 22+**
+
+```sh
+curl -LO https://github.com/atsed27/lap-player/releases/download/v0.1.0/lap-player_0.1.0_amd64.deb
+sudo apt install ./lap-player_0.1.0_amd64.deb
+```
+
+**Other Linux systems (AppImage)**
+
+```sh
+curl -L -o LapPlayer.AppImage https://github.com/atsed27/lap-player/releases/download/v0.1.0/lap-player_0.1.0_amd64.AppImage
+chmod +x LapPlayer.AppImage
+./LapPlayer.AppImage
+```
 
 ## Why I built it
 
@@ -20,10 +47,14 @@ Working now:
 
 - Plays video inside the app window
 - File picker for video and audio files
-- Play and pause
+- Play, pause and stop
+- Playlist with previous, next, repeat and shuffle
+- Subtitle and audio track selection for tracks inside the video
+- Remembers the last position in each video
 - Seek bar with elapsed time and duration, and 10-second jumps
-- Volume slider, from 0 to 130%
-- Fullscreen that shows only the video; move the mouse to see the controls
+- Volume slider, from 0 to 130%, and mute
+- Fullscreen with a small floating control bar that hides when the mouse is still
+- Opens files from the file manager
 - Dark, VLC-style layout with a menu bar, playlist panel, playback controls and status bar
 
 ### Shortcuts
@@ -35,17 +66,18 @@ These work while the LapPlayer window is focused. All except `Ctrl+L` need an op
 | `Space` | Play or pause |
 | `←` / `→` | Jump back or forward 10 seconds |
 | `↑` / `↓` | Volume up or down |
+| `M` | Mute or unmute |
+| `N` / `P` | Next or previous in the playlist |
 | `F` or double-click the video | Enter or leave fullscreen |
 | `Esc` | Leave fullscreen |
 | `Ctrl+L` | Show or hide the playlist panel |
 
 ## Roadmap
 
-- [ ] Make Stop work with `libmpv2`
-- [ ] Playlist, with previous and next
-- [ ] Mute, repeat and shuffle
+- [ ] Playback speed
+- [ ] Download subtitles from the internet
 - [ ] Get updates from mpv as events instead of asking every 500 ms
-- [ ] Remember the last position in each video
+- [ ] Windows support
 
 ## How it works
 
@@ -59,7 +91,7 @@ GTK GLArea behind the web UI  <--------OpenGL frames-------+
 2. **Open Video** shows the system file picker, then calls `open_libmpv_video`, which sends mpv a `loadfile` command.
 3. When mpv has a new frame, the `GLArea` redraws and mpv renders into it with OpenGL.
 4. The controls call Tauri commands such as `toggle_playback`, `seek_video` and `set_volume`, which use the shared player.
-5. While a video is open, the UI asks for the pause state, volume, time and duration every 500 ms.
+5. While a video is open, the UI asks for the playback state, playlist and tracks every 500 ms.
 
 The video area uses GTK, so only Linux is supported at the moment.
 
@@ -96,7 +128,7 @@ src/components/ui/                    shadcn/ui components
 src/lib/player.ts                     Calls from the UI to the Rust backend
 src/lib/fullscreen.ts                 Fullscreen and hiding the controls
 src-tauri/src/lib.rs                  Tauri setup, shared state and video area
-src-tauri/src/commands/libmpv.rs      Tauri commands
-src-tauri/src/player/libmpv.rs        The mpv player
+src-tauri/src/commands/               Tauri commands
+src-tauri/src/player/                 The mpv player, playlist, subtitles and audio tracks
 src-tauri/src/player/native_video.rs  Drawing video with GTK and OpenGL
 ```
